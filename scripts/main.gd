@@ -6,12 +6,14 @@ extends Node
 
 const Tuning: GDScript = preload("res://scripts/tuning.gd")
 const SweepRunner: GDScript = preload("res://scripts/sweep_runner.gd")
-## Skips to the next sweep in debug builds, until pouncing can do it.
+const Pounce: GDScript = preload("res://scripts/pounce.gd")
+## Skips to the next sweep in debug builds, without scoring.
 const DEBUG_NEXT_SWEEP_KEY: Key = KEY_N
 
 @export var tuning: Tuning
 
 @onready var _sweeps: SweepRunner = $Sweeps
+@onready var _pounce: Pounce = $Pounce
 @onready var _ui: CanvasLayer = $UI
 @onready var _title_label: Label = %TitleLabel
 
@@ -26,7 +28,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key: InputEventKey = event
 	if not OS.is_debug_build() or not key.pressed or key.echo:
 		return
-	if key.physical_keycode == DEBUG_NEXT_SWEEP_KEY:
+	if key.physical_keycode == DEBUG_NEXT_SWEEP_KEY and not _pounce.has_won():
 		_sweeps.advance_sweep()
 
 

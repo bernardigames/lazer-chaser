@@ -1,11 +1,12 @@
 extends Node2D
 ## Runs the dot through the sweeps in the tuning resource.
 ##
-## Each sweep first previews its spawn, then the dot repeats the route until
-## advance_sweep() or stop() ends the sweep. Signals are emitted after the
-## tick's movement, so listeners always see the final state of that tick.
+## Each sweep first previews its spawn, unless its preview is 0 ticks. Then the
+## dot repeats the route until advance_sweep() or stop() ends the sweep. Signals
+## are emitted after the tick's movement, so listeners always see the final
+## state of that tick.
 
-## The spawn diamond appeared. The dot is hidden.
+## The spawn diamond appeared. The dot is hidden. Not emitted for a preview of 0.
 signal preview_started(sweep_index: int)
 ## The dot appeared at the spawn and made its first move.
 signal sweep_started(sweep_index: int)
@@ -14,7 +15,8 @@ signal sweep_finished(sweep_index: int)
 ## The dot arrived at a waypoint and pauses there. Not emitted for a dwell of 0.
 signal dwell_started(waypoint_index: int, ticks: int)
 
-enum State { STOPPED, PREVIEW, ACTIVE }
+## STARTING is the wait for the first active tick when there is no preview.
+enum State { STOPPED, PREVIEW, STARTING, ACTIVE }
 
 const Tuning: GDScript = preload("res://scripts/tuning.gd")
 const Sweep: GDScript = preload("res://scripts/sweep.gd")
@@ -26,10 +28,11 @@ const ARRIVAL_TOLERANCE: float = 0.000001
 
 ## Index into tuning.sweeps of the current sweep.
 var sweep_index: int = 0
-## Center of the dot in logical pixels. The spawn point during a preview.
+## Center of the dot in logical pixels. The spawn point during a preview, and
+## zero before the runner is ready.
 var dot_position: Vector2:
 	get:
-		return _dot.position
+		return Vector2.ZERO if _dot == null else _dot.position
 
 var _state: State = State.STOPPED
 var _is_valid: bool = false
@@ -57,12 +60,11 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _state == State.STOPPED:
 		return
-	var is_first_move: bool = _state == State.PREVIEW
-	if is_first_move:
-		if _preview_ticks_left > 0:
-			_preview_ticks_left -= 1
-			return
-		_state = State.ACTIVE
+	if _preview_ticks_left > 0:
+		_preview_ticks_left -= 1
+		return
+	var is_first_move: bool = _state != State.ACTIVE
+	_state = State.ACTIVE
 
 	var has_arrived: bool = _advance_dot(delta)
 	_update_cues()
@@ -85,18 +87,18 @@ func is_dwelling() -> bool:
 	return is_dot_active() and _dwell_ticks_left > 0
 
 
-## Starts over from the preview of the first sweep.
+## Starts over from the first sweep.
 func restart() -> void:
 	stop()
-	_start_preview(0)
+	_begin_sweep(0)
 
 
-## Ends the current sweep and previews the next one. The last sweep is followed
+## Ends the current sweep and begins the next one. The last sweep is followed
 ## by the first; call stop() instead when the run is over.
 func advance_sweep() -> void:
 	var next: int = (sweep_index + 1) % maxi(tuning.sweeps.size(), 1)
 	stop()
-	_start_preview(next)
+	_begin_sweep(next)
 
 
 ## Ends the current sweep and hides the dot and its cues.
@@ -108,19 +110,20 @@ func stop() -> void:
 		sweep_finished.emit(sweep_index)
 
 
-func _start_preview(index: int) -> void:
+func _begin_sweep(index: int) -> void:
 	if not _is_valid:
 		return
 	sweep_index = index
 	var sweep: Sweep = tuning.sweeps[index]
-	_state = State.PREVIEW
+	_state = State.PREVIEW if sweep.preview_ticks > 0 else State.STARTING
 	_preview_ticks_left = sweep.preview_ticks
 	_dwell_ticks_left = 0
 	_origin_index = 0
 	_travelled = 0.0
 	_dot.position = sweep.waypoints[0]
 	_update_cues()
-	preview_started.emit(index)
+	if is_previewing():
+		preview_started.emit(index)
 
 
 ## Moves or dwells for one tick. Returns true on arrival at a waypoint, where

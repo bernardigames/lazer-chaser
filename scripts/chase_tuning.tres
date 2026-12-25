@@ -5,23 +5,23 @@
 
 [sub_resource type="Resource" id="sweep_1"]
 script = ExtResource("2_sweep")
-waypoints = PackedVector2Array(790, 420, 720, 170, 890, 170, 750, 380, 770, 260, 810, 360, 880, 110)
-speed = 310.0
-dwell_ticks = PackedInt32Array(12, 12, 12, 12, 12, 12, 25)
-preview_ticks = 39
+waypoints = PackedVector2Array(790, 420, 550, 250, 880, 140, 710, 140, 850, 470, 160, 480, 230, 170, 295, 187, 570, 190, 550, 370)
+speed = 360.0
+dwell_ticks = PackedInt32Array(12, 12, 12, 12, 12, 12, 12, 12, 12, 32)
+preview_ticks = 0
 
 [sub_resource type="Resource" id="sweep_2"]
 script = ExtResource("2_sweep")
-waypoints = PackedVector2Array(160, 360, 130, 450, 120, 340, 230, 300, 180, 470, 190, 270, 70, 370, 90, 480, 80, 220)
-speed = 335.0
-dwell_ticks = PackedInt32Array(8, 8, 8, 8, 8, 8, 8, 8, 24)
+waypoints = PackedVector2Array(160, 360, 390, 440, 90, 480, 70, 160, 298, 190, 668, 190, 740, 160, 770, 460, 390, 390, 415, 269, 500, 250)
+speed = 350.0
+dwell_ticks = PackedInt32Array(7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 20)
 preview_ticks = 39
 
 [sub_resource type="Resource" id="sweep_3"]
 script = ExtResource("2_sweep")
-waypoints = PackedVector2Array(860, 140, 850, 330, 880, 440, 860, 300, 780, 460, 740, 310)
-speed = 375.0
-dwell_ticks = PackedInt32Array(7, 7, 7, 7, 7, 26)
+waypoints = PackedVector2Array(860, 140, 720, 440, 890, 100, 800, 410, 590, 230, 301, 193, 80, 110, 110, 380, 430, 420, 549, 375)
+speed = 395.0
+dwell_ticks = PackedInt32Array(13, 13, 13, 13, 13, 13, 13, 13, 13, 21)
 preview_ticks = 39
 
 [resource]
@@ -36,15 +36,27 @@ grout_width = 2.0
 start_position = Vector2(105, 425)
 start_facing = Vector2(1, 0)
 collision_radius = 14.0
-run_speed = 148.0
-run_acceleration = 1500.0
-coast_deceleration = 780.0
+run_speed = 225.0
+run_acceleration = 2000.0
+coast_deceleration = 1200.0
 facing_min_speed = 12.0
-brake_speed = 92.0
-brake_acceleration = 2200.0
+brake_speed = 140.0
+brake_acceleration = 3000.0
+points_to_win = 3
+pounce_range = 52.0
+lunge_ticks = 11
+lunge_hit_speed = 180.0
+lunge_miss_speed = 105.0
+recovery_ticks = 27
+ripple_ticks = 15
+feedback_ticks = 36
 dot_radius = 7.0
+dot_rim_width = 2.0
+dot_edge_width = 2.0
 chevron_hide_distance = 28.0
 sweeps = Array[ExtResource("2_sweep")]([SubResource("sweep_1"), SubResource("sweep_2"), SubResource("sweep_3")])
 stick_dead_zone = 0.2
 pointer_dead_zone = 6.0
 pointer_full_distance = 48.0
+claw_loop_min_speed = 182.0
+brake_scuff_min_speed = 198.0

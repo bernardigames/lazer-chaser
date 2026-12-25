@@ -44,6 +44,36 @@ func test_zero_preview_moves_on_first_tick() -> void:
 	check_eq(_runner.dot_position, A + Vector2(5, 0), "first tick")
 
 
+func test_zero_preview_is_never_a_preview() -> void:
+	var sweep: Sweep = _make_sweep([A, B], 300.0, [0, 0], 0)
+	_start([sweep, sweep])
+	for index: int in 2:
+		check_eq(_runner.sweep_index, index, "sweep index")
+		check(not _runner.is_previewing(), "sweep %d is not previewing" % index)
+		check(not _runner.is_dot_active(), "sweep %d has no dot before its first tick" % index)
+		_check_cues(false, false, false)
+		_step(1)
+		_check_cues(true, true, false)
+		check_eq(_runner.dot_position, A + Vector2(5, 0), "sweep %d first tick" % index)
+		_runner.advance_sweep()
+	check_eq(
+		_log, [["started", 0], ["finished", 0], ["started", 1], ["finished", 1]], "no preview events"
+	)
+	# Connected before entering the tree, to see the opening sweep too.
+	var opening: SweepRunner = SWEEPS_SCENE.instantiate()
+	opening.tuning = _runner.tuning
+	opening.preview_started.connect(func(index: int) -> void: _log.append(["preview", index]))
+	add_child(opening)
+	check(not _log.has(["preview", 0]), "no preview event on ready")
+
+
+func test_dot_position_is_zero_before_ready() -> void:
+	var runner: SweepRunner = SWEEPS_SCENE.instantiate()
+	check_eq(runner.dot_position, Vector2.ZERO, "position outside the tree")
+	add_child(runner)
+	check_eq(runner.dot_position, SHIPPED.sweeps[0].waypoints[0], "position when ready")
+
+
 func test_travel_and_dwell_are_tick_exact() -> void:
 	# 5 px per tick: 100 px take 20 ticks, 60 px take 12.
 	_start([_make_sweep([A, B, C], 300.0, [2, 3, 0], 0)])
@@ -103,7 +133,7 @@ func test_shipped_routes_arrive_on_schedule() -> void:
 		var sweep: Sweep = SHIPPED.sweeps[index]
 		check_eq(_runner.sweep_index, index, "sweep order")
 		_step(sweep.preview_ticks)
-		check(_runner.is_previewing(), "sweep %d preview" % (index + 1))
+		check_eq(_runner.is_previewing(), sweep.preview_ticks > 0, "sweep %d preview" % (index + 1))
 		# Two laps, to catch drift and the loop segment.
 		for from: int in sweep.waypoints.size() * 2:
 			from %= sweep.waypoints.size()

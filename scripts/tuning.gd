@@ -36,9 +36,29 @@ const Sweep: GDScript = preload("res://scripts/sweep.gd")
 ## Rate toward the target velocity while Brake is held, with or without input.
 @export var brake_acceleration: float
 
+@export_group("Pounce")
+## Points that win the run.
+@export var points_to_win: int
+## A pounce hits at up to this distance between Ozzie's and the dot's centers.
+@export var pounce_range: float
+## How long the lunge locks facing, steering and Brake, in 1/60 s ticks.
+@export var lunge_ticks: int
+@export var lunge_hit_speed: float
+@export var lunge_miss_speed: float
+## Ticks from a miss until the next pounce can start. Includes the lunge.
+@export var recovery_ticks: int
+## How long the ripple around a caught dot lasts.
+@export var ripple_ticks: int
+## How long "Almost!" and "Miss!" stay up.
+@export var feedback_ticks: int
+
 @export_group("Dot")
-## Radius of the red disc, without its rim. Routes keep this far from solids.
+## Radius of the red disc, without its rim.
 @export var dot_radius: float
+## Light rim outside the red disc.
+@export var dot_rim_width: float
+## Dark edge outside the rim.
+@export var dot_edge_width: float
 ## The waypoint chevron hides when its center is this close to the dot's.
 @export var chevron_hide_distance: float
 ## Played in order. scripts/route_validator.gd checks them.
@@ -52,10 +72,22 @@ const Sweep: GDScript = preload("res://scripts/sweep.gd")
 ## Pointer steering reaches full strength at this distance.
 @export var pointer_full_distance: float
 
+@export_group("Audio")
+## The claw-tap loop plays while Ozzie moves at least this fast.
+@export var claw_loop_min_speed: float
+## Pressing Brake scuffs only above this speed.
+@export var brake_scuff_min_speed: float
+
 
 ## Where Ozzie's center may be, ignoring furniture.
 func center_bounds() -> Rect2:
 	return floor_rect.grow(-collision_radius)
+
+
+## Radius of the whole dot. Routes keep its center this far from walls and
+## furniture.
+func dot_outer_radius() -> float:
+	return dot_radius + dot_rim_width + dot_edge_width
 
 
 func obstacle_rects() -> Array[Rect2]:

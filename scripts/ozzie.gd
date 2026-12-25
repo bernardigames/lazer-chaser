@@ -1,8 +1,10 @@
 extends CharacterBody2D
-## Ozzie's movement: run, coast, brake, and slide along walls and furniture.
+## Ozzie's movement: run, coast, brake, lunge, and slide along walls and
+## furniture.
 
 const Tuning: GDScript = preload("res://scripts/tuning.gd")
 const SteeringInput: GDScript = preload("res://scripts/steering_input.gd")
+const OzzieVisual: GDScript = preload("res://scripts/ozzie_visual.gd")
 const BRAKE_ACTION: StringName = &"action_secondary"
 ## Enough for a corner between two solids, plus contacts met on the way.
 const MAX_SLIDES: int = 4
@@ -16,10 +18,19 @@ var facing: Vector2 = Vector2.RIGHT:
 		# Null until ready, when the start facing is applied.
 		if _visual != null:
 			_visual.rotation = facing.angle()
+## Stands still and ignores input while true.
+var is_halted: bool = false:
+	set(value):
+		is_halted = value
+		if is_halted:
+			velocity = Vector2.ZERO
+
+var _lunge_ticks_left: int = 0
+var _lunge_speed: float = 0.0
 
 @onready var _collision: CollisionShape2D = $CollisionShape2D
 @onready var _steering: SteeringInput = $SteeringInput
-@onready var _visual: Node2D = $Visual
+@onready var _visual: OzzieVisual = $Visual
 
 
 func _ready() -> void:
@@ -31,6 +42,32 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if is_halted:
+		return
+	if is_lunging():
+		_lunge_ticks_left -= 1
+		velocity = facing * _lunge_speed
+		_move_and_adjust_velocity(delta)
+	else:
+		_run(delta)
+
+
+## Starts moving along the current facing on the next tick. Steering, Brake and
+## facing are locked for `ticks`.
+func start_lunge(speed: float, ticks: int) -> void:
+	_lunge_speed = speed
+	_lunge_ticks_left = ticks
+
+
+func is_lunging() -> bool:
+	return _lunge_ticks_left > 0
+
+
+func set_pose(pose: OzzieVisual.Pose) -> void:
+	_visual.pose = pose
+
+
+func _run(delta: float) -> void:
 	var steering: Vector2 = _steering.get_steering(position)
 	var top_speed: float = tuning.run_speed
 	var rate: float = tuning.run_acceleration
