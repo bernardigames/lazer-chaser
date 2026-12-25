@@ -1,7 +1,11 @@
 extends SceneTree
 ## Headless test runner.
 ##
-##     godot --headless --path . -s tests/run_tests.gd
+##     godot --headless --path . -s tests/run_tests.gd [-- <name filter>...]
+##
+## Filters match suite or test names, for example `-- test_ozzie jump_arc`. The game
+## clock runs SPEED_UP times faster with the same 1/60 s physics step, so
+## results match real play.
 ##
 ## Finds test_*.gd files under tests/ and runs every test_* method in them.
 ## Exits with 0 only if at least one test ran and all of them passed. A test
@@ -10,7 +14,8 @@ extends SceneTree
 
 const BaseTest: GDScript = preload("res://tests/base_test.gd")
 const TEST_ROOT: String = "res://tests"
-const TEST_TIMEOUT_MSEC: int = 10_000
+const TEST_TIMEOUT_MSEC: int = 30_000
+const SPEED_UP: int = 12
 
 
 ## Collects errors, which Godot otherwise prints without affecting the exit code.
@@ -55,6 +60,9 @@ var _collector: ErrorCollector = ErrorCollector.new()
 
 func _initialize() -> void:
 	OS.add_logger(_collector)
+	Engine.physics_ticks_per_second = 60 * SPEED_UP
+	Engine.max_physics_steps_per_frame = 32
+	Engine.time_scale = SPEED_UP
 	# The root window only enters the tree on the first frame.
 	await process_frame
 
@@ -66,8 +74,10 @@ func _initialize() -> void:
 		_report("(discovery)", ["no test_*.gd files found in %s" % TEST_ROOT])
 
 	print("\nResults: %d passed, %d failed" % [_passed, _failed])
+	# Let the audio thread drop its last sounds before the engine shuts down.
+	await create_timer(0.25, true, false, true).timeout
 	OS.remove_logger(_collector)
-	quit(0 if _failed == 0 else 1)
+	quit(0 if _failed == 0 and _passed > 0 else 1)
 
 
 func _find_test_files(directory: String) -> PackedStringArray:
@@ -79,6 +89,14 @@ func _find_test_files(directory: String) -> PackedStringArray:
 		paths.append_array(_find_test_files(directory.path_join(child)))
 	paths.sort()
 	return paths
+
+
+func _is_selected(label: String) -> bool:
+	var filters: PackedStringArray = OS.get_cmdline_user_args()
+	for filter: String in filters:
+		if label.contains(filter):
+			return true
+	return filters.is_empty()
 
 
 func _run_file(path: String) -> void:
@@ -101,7 +119,8 @@ func _run_file(path: String) -> void:
 	if methods.is_empty():
 		_report(suite, ["no test_* methods found"])
 	for method_name: String in methods:
-		await _run_test(script, suite, method_name)
+		if _is_selected("%s::%s" % [suite, method_name]):
+			await _run_test(script, suite, method_name)
 
 
 func _extends_base_test(script: GDScript) -> bool:
@@ -114,6 +133,7 @@ func _extends_base_test(script: GDScript) -> bool:
 
 
 func _run_test(script: GDScript, suite: String, method_name: String) -> void:
+	var started: int = Time.get_ticks_msec()
 	var test: BaseTest = script.new()
 	root.add_child(test)
 
@@ -134,12 +154,13 @@ func _run_test(script: GDScript, suite: String, method_name: String) -> void:
 		failures.append("made no checks")
 
 	# Free the test, and catch errors from its cleanup too.
+	paused = false
 	test.queue_free()
 	await process_frame
 	await process_frame
 	failures.append_array(errors)
 	failures.append_array(_collector.take())
-	_report("%s::%s" % [suite, method_name], failures)
+	_report("%s::%s (%.1f s)" % [suite, method_name, (Time.get_ticks_msec() - started) / 1000.0], failures)
 
 
 func _call_test(test: BaseTest, method_name: String) -> void:

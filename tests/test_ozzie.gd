@@ -1,299 +1,321 @@
 extends "res://tests/base_test.gd"
-## Ozzie's movement and collision in the real room, driven by synthetic device
-## input. Expectations come from the tuning resource, so re-tuning speeds does
-## not break them.
+## Movement feel and Over / Under / Around clearance on the real colliders.
 
 const Ozzie: GDScript = preload("res://scripts/ozzie.gd")
-const Tuning: GDScript = preload("res://scripts/tuning.gd")
-const OZZIE_SCENE: PackedScene = preload("res://scenes/ozzie.tscn")
-const ROOM_SCENE: PackedScene = preload("res://scenes/room.tscn")
-const TICK: float = 1.0 / 60.0
-## Slack for the physics server's safe margin.
-const CONTACT_SLACK: float = 0.2
-## Open floor southwest of the couch, with a long run to the east.
-const OPEN_FLOOR: Vector2 = Vector2(80, 420)
-
-var _ozzie: Ozzie
-var _tuning: Tuning
-var _held_keys: Array[Key] = []
+const OPEN_FLOOR: Vector3 = Vector3(1.6, 0.0, 1.6)
 
 
-func _exit_tree() -> void:
-	_release_all()
+## Runs along `direction` and returns [end position, slowest speed after
+## 0.3 s, was low, peak height, seconds].
+func _run(main: Main, direction: Vector3, time: float) -> Dictionary:
+	var ozzie: Ozzie = main.ozzie
+	var result: Dictionary = {"slowest": INF, "low": false, "peak": ozzie.global_position.y}
+	ozzie.move_input = direction.normalized()
+	for tick: int in roundi(time * 60.0):
+		await steps(1)
+		if tick > 18:
+			result["slowest"] = minf(result["slowest"], ozzie.horizontal_speed())
+		result["low"] = result["low"] or ozzie.is_low
+		result["peak"] = maxf(result["peak"], ozzie.global_position.y)
+	ozzie.move_input = Vector3.ZERO
+	result["end"] = ozzie.global_position
+	return result
 
 
-func test_starts_as_designed() -> void:
-	await _set_up_room()
-	check_eq(Engine.physics_ticks_per_second, 60, "physics rate")
-	check_eq(_ozzie.position, _tuning.start_position, "start position")
-	check_eq(_ozzie.facing, _tuning.start_facing, "start facing")
-	check_eq(_ozzie.velocity, Vector2.ZERO, "start velocity")
+func test_reaches_full_speed_and_stops_quickly() -> void:
+	var main: Main = await boot_sandbox(Vector3(1.6, 0, 3.8))
+	main.ozzie.move_input = Vector3.FORWARD
+	await seconds(0.2)
+	check_near(main.ozzie.horizontal_speed(), 4.5, 0.05, "full speed in 0.2 s")
+	main.ozzie.move_input = Vector3.ZERO
+	await seconds(0.22)
+	check_near(main.ozzie.horizontal_speed(), 0.0, 0.05, "settled in about 0.2 s")
 
 
-func test_facing_can_be_set_before_entering_the_tree() -> void:
-	var ozzie: Ozzie = OZZIE_SCENE.instantiate()
-	ozzie.facing = Vector2.UP
-	check_eq(ozzie.facing, Vector2.UP, "facing outside the tree")
-	var tuning: Tuning = ozzie.tuning.duplicate()
-	tuning.start_facing = Vector2.DOWN
-	ozzie.tuning = tuning
-	add_child(ozzie)
-	var visual: Node2D = ozzie.get_node("Visual")
-	check_eq(ozzie.facing, Vector2.DOWN, "entering the tree applies the start facing")
-	check(is_equal_approx(visual.rotation, PI / 2.0), "the visual is rotated on ready")
+func test_analog_and_diagonal_input_are_normalized() -> void:
+	var main: Main = await boot_sandbox(OPEN_FLOOR)
+	main.ozzie.move_input = Vector3(1, 0, 1)
+	await seconds(0.35)
+	check_near(main.ozzie.horizontal_speed(), 4.5, 0.05, "diagonal is not faster")
+	place(main, OPEN_FLOOR, Vector3.FORWARD)
+	main.ozzie.move_input = Vector3(0, 0, -0.4)
+	await seconds(0.4)
+	check_near(main.ozzie.horizontal_speed(), 1.8, 0.1, "a light stick is a walk")
 
 
-func test_reaches_top_speed_on_time() -> void:
-	await _set_up_room()
-	_place(OPEN_FLOOR)
-	var ticks: int = _ticks_for(_tuning.run_speed, _tuning.run_acceleration)
-	_hold(KEY_D)
-	_step(ticks - 1)
-	check(_ozzie.velocity.x < _tuning.run_speed, "should still accelerate before the last tick")
-	_step(1)
-	_check_near(_ozzie.velocity.x, _tuning.run_speed, "speed after %d ticks" % ticks)
-	_step(10)
-	_check_near(_ozzie.velocity.x, _tuning.run_speed, "speed should hold")
+func test_steering_follows_the_camera() -> void:
+	var main: Main = await boot_sandbox(OPEN_FLOOR)
+	var up: Vector3 = main.camera.steer(Vector2(0, -1))
+	var forward: Vector3 = -Basis(Vector3.UP, main.camera.YAW).z
+	check(up.is_equal_approx(forward), "screen up runs away from the camera")
+	check(main.camera.steer(Vector2(1, 1)).length() <= 1.0001, "clamped")
 
 
-func test_coasts_to_a_stop_and_keeps_facing() -> void:
-	await _set_up_room()
-	_place(OPEN_FLOOR, Vector2(_tuning.run_speed, 0))
-	var ticks: int = _ticks_for(_tuning.run_speed, _tuning.coast_deceleration)
-	_step(ticks - 1)
-	check(_ozzie.velocity.x > 0.0, "should still coast before the last tick")
-	_step(1)
-	check_eq(_ozzie.velocity, Vector2.ZERO, "velocity after %d ticks" % ticks)
-	check_eq(_ozzie.facing, Vector2.RIGHT, "facing at rest")
+func test_jump_arc_matches_the_gdd() -> void:
+	var main: Main = await boot_sandbox(OPEN_FLOOR)
+	main.ozzie.press_jump()
+	var peak: float = 0.0
+	var ticks: int = 0
+	await steps(1)
+	while (main.ozzie.airborne or ticks < 3) and ticks < 90:
+		await steps(1)
+		ticks += 1
+		peak = maxf(peak, main.ozzie.global_position.y)
+	check_near(peak, 1.0, 0.08, "feet rise about a meter")
+	check_near(ticks / 60.0, 0.5, 0.05, "airtime")
 
 
-func test_brake_limits_speed() -> void:
-	await _set_up_room()
-	_place(OPEN_FLOOR, Vector2(_tuning.run_speed, 0))
-	_hold(KEY_D)
-	_hold(KEY_SHIFT)
-	_step(1)
-	var expected: float = maxf(
-		_tuning.brake_speed, _tuning.run_speed - _tuning.brake_acceleration * TICK
+func test_jump_buffer_and_coyote_time() -> void:
+	var main: Main = await boot_sandbox(OPEN_FLOOR)
+	main.ozzie.press_jump()
+	await seconds(0.42)
+	check(main.ozzie.airborne, "still in the air")
+	main.ozzie.press_jump()
+	await seconds(0.25)
+	check(main.ozzie.airborne and main.ozzie.global_position.y > 0.3, "buffered jump fired")
+
+	# Run off the ottoman and press a little late.
+	place(main, Vector3(0.2, 0.46, 2.85), Vector3.RIGHT)
+	await steps(4)
+	main.ozzie.move_input = Vector3.RIGHT
+	for tick: int in 60:
+		await steps(1)
+		if main.ozzie.airborne:
+			break
+	await steps(4)
+	main.ozzie.press_jump()
+	await steps(2)
+	check(main.ozzie.velocity.y > 5.0, "coyote jump fired")
+
+
+func test_auto_duck_glides_under_the_coffee_table_both_ways() -> void:
+	var main: Main = await boot_sandbox(Vector3(-2, 0, -1.95), Vector3.BACK)
+	for line: Array in [
+		[Vector3(-2.0, 0, -1.95), Vector3.BACK], [Vector3(-2.0, 0, 1.9), Vector3.FORWARD],
+		[Vector3(-0.3, 0, -0.1), Vector3.LEFT], [Vector3(-3.7, 0, -0.1), Vector3.RIGHT],
+		# Off center, where a leg is in the way of a careless run.
+		[Vector3(-1.32, 0, -1.95), Vector3.BACK], [Vector3(-2.68, 0, 1.9), Vector3.FORWARD],
+	]:
+		place(main, line[0], line[1])
+		await steps(2)
+		var run: Dictionary = await _run(main, line[1], 1.0)
+		var travelled: float = (run["end"] as Vector3).distance_to(line[0])
+		check(run["low"], "ducked from %s" % line[0])
+		check(travelled > 3.4, "came out the far side from %s, %.2f m" % [line[0], travelled])
+		check(run["slowest"] > 3.6, "no snag from %s, slowest %.2f" % [line[0], run["slowest"]])
+		check(not main.ozzie.is_low, "stood up again after %s" % line[0])
+	check_eq(main.ozzie.recoveries, 0, "never had to be rescued")
+
+
+func test_dining_dash_through_both_chairs() -> void:
+	var main: Main = await boot_sandbox(Vector3(3.6, 0, -3.1), Vector3.BACK)
+	for offset: float in [0.0, 0.10, -0.10, 0.2, -0.2]:
+		for side: float in [1.0, -1.0]:
+			var start: Vector3 = Vector3(3.6 + offset, 0, -3.1 * side)
+			place(main, start, Vector3(0, 0, side))
+			await steps(2)
+			var run: Dictionary = await _run(main, Vector3(0, 0, side), 1.55)
+			var end: Vector3 = run["end"]
+			check(run["low"], "low through the chairs at %+.2f" % offset)
+			check(end.z * side > 2.3, "cleared all three at %+.2f, reached %.2f" % [offset, end.z])
+			check(run["slowest"] > 3.0, "slowest %.2f at %+.2f" % [run["slowest"], offset])
+
+
+func test_zoomies_speed_still_fits_through_tunnels() -> void:
+	var main: Main = await boot_sandbox(Vector3(3.6, 0, -3.1), Vector3.BACK)
+	main.ozzie.zoomies = true
+	var run: Dictionary = await _run(main, Vector3.BACK, 1.35)
+	check((run["end"] as Vector3).z > 2.3, "burst dining dash")
+	place(main, Vector3(-2, 0, -1.95), Vector3.BACK)
+	main.ozzie.zoomies = true
+	run = await _run(main, Vector3.BACK, 0.85)
+	check((run["end"] as Vector3).z > 1.3, "burst coffee table")
+
+
+func test_releasing_duck_and_jumping_inside_a_tunnel_are_safe() -> void:
+	var main: Main = await boot_sandbox(Vector3(-2, 0, -0.1), Vector3.BACK)
+	main.ozzie.duck_held = true
+	main.ozzie.global_position = Vector3(-2, 0, -0.1)
+	await steps(6)
+	main.ozzie.duck_held = false
+	await seconds(0.5)
+	check(main.ozzie.is_low, "stays low below the top")
+	main.ozzie.press_jump()
+	await seconds(0.3)
+	check_near(main.ozzie.global_position.y, 0.0, 0.03, "no jump into the underside")
+	main.ozzie.press_pounce()
+	await steps(5)
+	check(main.ozzie.is_low, "a pounce keeps the duck under cover")
+	await _run(main, Vector3.BACK, 0.6)
+	check(not main.ozzie.is_low, "stands once clear")
+
+
+func test_bad_spots_heal_themselves() -> void:
+	var main: Main = await boot_sandbox(OPEN_FLOOR)
+	for spot: Vector3 in [Vector3(-2, 0, -0.1), Vector3(3.6, 0, 1.6), Vector3(0.55, 0.1, -2.65)]:
+		place(main, OPEN_FLOOR, Vector3.FORWARD)
+		await steps(20)
+		main.ozzie.global_position = spot
+		await seconds(0.8)
+		var body: Ozzie = main.ozzie
+		check(body.global_position.y > -0.03, "above the floor from %s" % spot)
+		check(body.is_low or body.can_stand(), "fits where he is from %s" % spot)
+		var before: Vector3 = body.global_position
+		await _run(main, Vector3.BACK if spot.z < 1.0 else Vector3.FORWARD, 0.6)
+		check(body.global_position.distance_to(before) > 1.0, "free to run from %s" % spot)
+
+
+func test_does_not_duck_beside_solid_furniture() -> void:
+	var main: Main = await boot_sandbox(Vector3(0.95, 0, -1.4))
+	for line: Array in [
+		[Vector3(0.95, 0, -1.4), Vector3.FORWARD], [Vector3(-5.2, 0, -1.8), Vector3.FORWARD],
+		[Vector3(0.55, 0, -1.4), Vector3.FORWARD], [Vector3(1.6, 0, 2.2), Vector3.LEFT],
+	]:
+		place(main, line[0], line[1])
+		await steps(2)
+		var run: Dictionary = await _run(main, line[1], 0.6)
+		check(not run["low"], "upright beside solids from %s" % line[0])
+
+
+func test_manual_duck_slides_then_scampers() -> void:
+	var main: Main = await boot_sandbox(Vector3(1.6, 0, 3.8))
+	main.ozzie.move_input = Vector3.FORWARD
+	await seconds(0.3)
+	main.ozzie.duck_held = true
+	await steps(2)
+	check(main.ozzie.is_low, "low at once")
+	check(main.ozzie.slide_timer > 0.0, "starts with a slide")
+	await seconds(0.4)
+	check_near(main.ozzie.horizontal_speed(), Ozzie.LOW_SPEED, 0.1, "scamper speed")
+	main.ozzie.duck_held = false
+	await seconds(0.35)
+	check(not main.ozzie.is_low, "stands on release in the open")
+
+
+## Runs, jumps at `jump_at` meters along the way and reports where it ended.
+func _vault(main: Main, start: Vector3, direction: Vector3, jump_at: float, time: float) -> Dictionary:
+	place(main, start, direction)
+	await steps(2)
+	main.ozzie.move_input = direction
+	var peak: float = 0.0
+	var tops: Array[StringName] = []
+	var jumped: bool = false
+	for tick: int in roundi(time * 60.0):
+		await steps(1)
+		var along: float = (main.ozzie.global_position - start).dot(direction)
+		if not jumped and along >= jump_at:
+			jumped = true
+			main.ozzie.press_jump()
+		peak = maxf(peak, main.ozzie.global_position.y)
+		if not main.ozzie.airborne and not tops.has(main.ozzie.support_id):
+			tops.append(main.ozzie.support_id)
+	return {"end": main.ozzie.global_position, "peak": peak, "tops": tops}
+
+
+func test_vaults_over_every_marked_top() -> void:
+	var main: Main = await boot_sandbox(OPEN_FLOOR)
+	# Start, direction, distance to the lip, furniture.
+	for line: Array in [
+		[Vector3(-2.0, 0, -0.95), Vector3.FORWARD, 1.35, &"couch"],
+		[Vector3(-0.1, 0, -0.1), Vector3.LEFT, 0.7, &"coffee_table"],
+		[Vector3(1.0, 0, 0.0), Vector3.RIGHT, 1.35, &"dining_table"],
+		[Vector3(2.2, 0, 2.85), Vector3.LEFT, 1.25, &"ottoman"],
+	]:
+		var lip: float = line[2]
+		# Early, ideal and late presses all work.
+		for before: float in [1.0, 0.6, 0.35]:
+			if lip - before < 0.0:
+				continue
+			var run: Dictionary = await _vault(main, line[0], line[1], lip - before, 0.75)
+			var travelled: float = ((run["end"] as Vector3) - (line[0] as Vector3)).dot(line[1])
+			check(travelled > lip + 0.2, "%s from %.2f m: got onto or over it, %.2f m" % [
+				line[3], before, travelled,
+			])
+
+
+func test_couch_back_vault_from_the_rear_lane() -> void:
+	var main: Main = await boot_sandbox(OPEN_FLOOR)
+	for x: float in [-2.0, -2.9, -1.2]:
+		var run: Dictionary = await _vault(main, Vector3(x, 0, -4.6), Vector3.BACK, 0.15, 1.2)
+		check((run["end"] as Vector3).z > -2.3, "over the backrest at x %.1f, z %.2f" % [
+			x, (run["end"] as Vector3).z,
+		])
+
+
+func test_blanket_gives_one_springy_rebound() -> void:
+	var main: Main = await boot_sandbox(Vector3(-1.9, 0, 2.6), Vector3.LEFT)
+	var bounces: Array[int] = [0]
+	main.ozzie.bounced.connect(func() -> void: bounces[0] += 1)
+	main.ozzie.global_position = Vector3(-4.0, 0.9, 2.6)
+	main.ozzie.airborne = true
+	var top: float = 0.0
+	for tick: int in 70:
+		await steps(1)
+		if bounces[0] > 0:
+			top = maxf(top, main.ozzie.global_position.y)
+	check_eq(bounces[0], 1, "exactly one rebound")
+	check_near(top, 0.28 + 0.65, 0.09, "rebound height")
+	var run: Dictionary = await _run(main, Vector3.RIGHT, 0.6)
+	check((run["end"] as Vector3).x > -3.0, "walked off the pile")
+	main.ozzie.move_input = Vector3.LEFT
+	await seconds(1.0)
+	check_eq(bounces[0], 2, "rearmed after leaving")
+
+
+func test_pounce_distance_cooldown_and_aim() -> void:
+	var main: Main = await boot_sandbox(OPEN_FLOOR)
+	var ozzie: Ozzie = main.ozzie
+	ozzie.pounce_target = Vector3(1.6, 0, -0.4)
+	var start: Vector3 = ozzie.global_position
+	ozzie.press_pounce()
+	check(ozzie.pounce_timer > 0.0, "accepted")
+	await steps(12)
+	check_near(ozzie.global_position.distance_to(start), 1.35, 0.08, "burst length")
+	check(ozzie.global_position.z < start.z, "heads for the dot without input")
+	await seconds(0.3)
+	ozzie.press_pounce()
+	check(ozzie.pounce_timer <= 0.0, "still cooling down")
+	await seconds(0.3)
+	ozzie.press_pounce()
+	check(ozzie.pounce_timer > 0.0, "ready after 0.75 s")
+
+	place(main, OPEN_FLOOR, Vector3.FORWARD)
+	ozzie.pounce_target = OPEN_FLOOR + Vector3(1.0, 0, 0.0)
+	ozzie.pounce_target_teasing = true
+	ozzie.move_input = Vector3.FORWARD
+	ozzie.press_pounce()
+	check_near(
+		rad_to_deg(ozzie.facing.angle_to(Vector3.FORWARD)), 25.0, 0.5, "aim help is capped at 25 degrees"
 	)
-	_check_near(_ozzie.velocity.x, expected, "speed after one braking tick")
-	_step(_ticks_for(_tuning.run_speed - _tuning.brake_speed, _tuning.brake_acceleration))
-	_check_near(_ozzie.velocity.x, _tuning.brake_speed, "braked top speed")
 
 
-func test_brake_without_direction_stops_faster() -> void:
-	await _set_up_room()
-	_place(OPEN_FLOOR, Vector2(_tuning.run_speed, 0))
-	_hold(KEY_SHIFT)
-	_step(_ticks_for(_tuning.run_speed, _tuning.brake_acceleration))
-	check_eq(_ozzie.velocity, Vector2.ZERO, "velocity after braking")
+func test_sharp_turns_skid_and_gentle_ones_do_not() -> void:
+	var main: Main = await boot_sandbox(Vector3(1.6, 0, 3.9))
+	var skids: Array[float] = []
+	main.ozzie.skidded.connect(func(turn: float) -> void: skids.append(turn))
+	main.ozzie.move_input = Vector3.FORWARD
+	await seconds(0.4)
+	main.ozzie.move_input = Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(45))
+	await seconds(0.55)
+	check_eq(skids.size(), 0, "45 degrees is a clean turn")
+	main.ozzie.move_input = main.ozzie.move_input.rotated(Vector3.UP, deg_to_rad(-90))
+	await steps(3)
+	check_eq(skids.size(), 1, "90 degrees skids")
+	check(main.ozzie.skid_timer > 0.0, "drift time")
 
 
-func test_diagonal_is_normalized() -> void:
-	await _set_up_room()
-	_place(Vector2(80, 200))
-	_hold(KEY_D)
-	_hold(KEY_S)
-	_step(_ticks_for(_tuning.run_speed, _tuning.run_acceleration))
-	_check_near(_ozzie.velocity.length(), _tuning.run_speed, "diagonal speed")
-	_check_near(_ozzie.velocity.x, _ozzie.velocity.y, "diagonal components")
-	_check_near(_ozzie.facing.angle(), PI / 4.0, "diagonal facing")
-
-
-func test_facing_needs_minimum_speed() -> void:
-	await _set_up_room()
-	# Coasting removes one tick of deceleration before facing is evaluated.
-	var lost: float = _tuning.coast_deceleration * TICK
-	_place(OPEN_FLOOR, Vector2(0, -(_tuning.facing_min_speed - 1.0 + lost)))
-	_step(1)
-	check_eq(_ozzie.facing, Vector2.RIGHT, "facing below the threshold")
-	_place(OPEN_FLOOR, Vector2(0, -(_tuning.facing_min_speed + 1.0 + lost)))
-	_step(1)
-	check(_ozzie.facing.is_equal_approx(Vector2.UP), "facing above the threshold")
-
-
-func test_slides_along_couch_front() -> void:
-	await _set_up_room()
-	var contact_y: float = _tuning.couch_rect.end.y + _tuning.collision_radius
-	_place(Vector2(_tuning.couch_rect.position.x + 20.0, contact_y + 4.0))
-	_hold(KEY_D)
-	_hold(KEY_W)
-	_step(40)
-	_check_contact(_ozzie.position.y, contact_y, "distance from the couch front")
-	_check_slide(_ozzie.velocity.x, _ozzie.velocity.y, "couch front")
-
-
-func test_slides_along_ottoman_side() -> void:
-	await _set_up_room()
-	var contact_x: float = _tuning.ottoman_rect.position.x - _tuning.collision_radius
-	_place(Vector2(contact_x - 2.0, _tuning.ottoman_rect.position.y))
-	_hold(KEY_D)
-	_hold(KEY_S)
-	_step(16)
-	_check_contact(_ozzie.position.x, contact_x, "distance from the ottoman")
-	_check_slide(_ozzie.velocity.y, _ozzie.velocity.x, "ottoman side")
-
-
-func test_head_on_contact_stops() -> void:
-	await _set_up_room()
-	var ottoman: Rect2 = _tuning.ottoman_rect
-	_place(Vector2(ottoman.position.x - 60.0, ottoman.get_center().y))
-	_hold(KEY_D)
-	_step(60)
-	_check_contact(
-		_ozzie.position.x, ottoman.position.x - _tuning.collision_radius, "ottoman contact"
-	)
-	_check_near(_ozzie.position.y, ottoman.get_center().y, "no sideways drift")
-	check(_ozzie.velocity.length() < 0.01, "velocity into the ottoman should be removed")
-	check_eq(_ozzie.facing, Vector2.RIGHT, "facing while blocked")
-
-
-func test_shallow_push_still_slides() -> void:
-	await _set_up_room()
-	# move_and_slide() would stop dead this close to head-on.
-	_place(Vector2(200, 480))
-	_push_stick(Vector2.DOWN.rotated(deg_to_rad(-8.0)))
-	_step(60)
-	check(_ozzie.position.x > 205.0, "a push 8 degrees off head-on should slide")
-
-
-func test_cannot_leave_floor() -> void:
-	await _set_up_room()
-	var bounds: Rect2 = _tuning.center_bounds().grow(CONTACT_SLACK)
-	var reachable: Rect2 = _tuning.center_bounds().grow(-CONTACT_SLACK)
-	# Long enough to cross the whole floor diagonally at any tuned speed.
-	var ticks: int = ceili(2.0 * bounds.size.x / (_tuning.run_speed * TICK))
-	var directions: Array[Array] = [
-		[KEY_A], [KEY_D], [KEY_W], [KEY_S],
-		[KEY_A, KEY_W], [KEY_D, KEY_W], [KEY_A, KEY_S], [KEY_D, KEY_S],
-	]
-	for keys: Array in directions:
-		_place(OPEN_FLOOR)
-		for key: Key in keys:
-			_hold(key)
-		var stayed: bool = true
-		for tick: int in ticks:
-			_step(1)
-			stayed = stayed and bounds.has_point(_ozzie.position)
-		check(stayed, "left the floor with keys %s" % [keys])
-		check(not reachable.has_point(_ozzie.position), "never reached a wall with keys %s" % [keys])
-		_release_all()
-
-
-func test_random_steering_never_enters_solids() -> void:
-	await _set_up_room()
-	var random: RandomNumberGenerator = RandomNumberGenerator.new()
-	random.seed = 11
-	var bounds: Rect2 = _tuning.center_bounds().grow(CONTACT_SLACK)
-	var clearance: float = _tuning.collision_radius - CONTACT_SLACK
-	var worst: float = INF
-	var stayed: bool = true
-	for run: int in 150:
-		_push_stick(Vector2.from_angle(random.randf_range(0.0, TAU)))
-		for tick: int in 40:
-			_step(1)
-			stayed = stayed and bounds.has_point(_ozzie.position)
-			for rect: Rect2 in _tuning.obstacle_rects():
-				var nearest: Vector2 = _ozzie.position.clamp(rect.position, rect.end)
-				worst = minf(worst, _ozzie.position.distance_to(nearest))
-	check(stayed, "left the floor")
-	check(worst >= clearance, "center came within %.3f px of furniture" % worst)
-	check(worst < _tuning.collision_radius + 1.0, "the run should have touched furniture")
-
-
-func test_cannot_pass_behind_couch() -> void:
-	await _set_up_room()
-	var couch: Rect2 = _tuning.couch_rect
-	var radius: float = _tuning.collision_radius
-	check_eq(couch.position.y, _tuning.floor_rect.position.y, "couch back meets the top wall")
-
-	_place(Vector2(couch.position.x - 60.0, _tuning.floor_rect.position.y + radius + 1.0))
-	_hold(KEY_D)
-	_hold(KEY_W)
-	_step(120)
-	check(_ozzie.position.x <= couch.position.x - radius + CONTACT_SLACK, "passed from the west")
-
-	_release_all()
-	_place(Vector2(couch.end.x + 60.0, _tuning.floor_rect.position.y + radius + 1.0))
-	_hold(KEY_A)
-	_hold(KEY_W)
-	_step(120)
-	check(_ozzie.position.x >= couch.end.x + radius - CONTACT_SLACK, "passed from the east")
-
-
-func _set_up_room() -> void:
-	add_child(ROOM_SCENE.instantiate())
-	_ozzie = OZZIE_SCENE.instantiate()
-	add_child(_ozzie)
-	_tuning = _ozzie.tuning
-	# Ticks are stepped by hand, which is exact and faster than real time.
-	_ozzie.set_physics_process(false)
-	# Let the physics server register the new bodies.
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-
-
-func _place(where: Vector2, moving: Vector2 = Vector2.ZERO) -> void:
-	_ozzie.position = where
-	_ozzie.velocity = moving
-	_ozzie.facing = Vector2.RIGHT
-
-
-func _step(ticks: int) -> void:
-	for tick: int in ticks:
-		_ozzie._physics_process(TICK)
-
-
-func _ticks_for(speed_change: float, rate: float) -> int:
-	return ceili(speed_change / (rate * TICK) - 0.0001)
-
-
-func _hold(key: Key) -> void:
-	_held_keys.append(key)
-	_send_key(key, true)
-
-
-func _release_all() -> void:
-	for key: Key in _held_keys:
-		_send_key(key, false)
-	_held_keys.clear()
-	_push_stick(Vector2.ZERO)
-
-
-func _send_key(key: Key, pressed: bool) -> void:
-	var event: InputEventKey = InputEventKey.new()
-	event.physical_keycode = key
-	event.keycode = key
-	event.pressed = pressed
-	Input.parse_input_event(event)
-	Input.flush_buffered_events()
-
-
-func _push_stick(stick: Vector2) -> void:
-	for axis: JoyAxis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
-		var event: InputEventJoypadMotion = InputEventJoypadMotion.new()
-		event.axis = axis
-		event.axis_value = stick.x if axis == JOY_AXIS_LEFT_X else stick.y
-		Input.parse_input_event(event)
-	Input.flush_buffered_events()
-
-
-func _check_near(actual: float, expected: float, message: String) -> void:
-	check(absf(actual - expected) < 0.01, "%s: expected %f, got %f" % [message, expected, actual])
-
-
-func _check_contact(actual: float, expected: float, message: String) -> void:
-	check(
-		absf(actual - expected) <= CONTACT_SLACK,
-		"%s: expected %f, got %f" % [message, expected, actual]
-	)
-
-
-# The velocity along the surface keeps building while the part into it is
-# removed on every tick.
-func _check_slide(along: float, into: float, surface: String) -> void:
-	check(absf(into) < 0.5, "%s: velocity into the surface is %f" % [surface, into])
-	check(
-		along > _tuning.run_speed * 0.5 and along <= _tuning.run_speed + 0.01,
-		"%s: velocity along the surface is %f" % [surface, along]
-	)
+func test_walls_and_solids_hold_at_pounce_speed() -> void:
+	var main: Main = await boot_sandbox(OPEN_FLOOR)
+	for line: Array in [
+		[Vector3(5.4, 0, 3.5), Vector3.RIGHT], [Vector3(-5.4, 0, 1.0), Vector3.LEFT],
+		[Vector3(2.8, 0, -4.4), Vector3.FORWARD], [Vector3(2.8, 0, 4.4), Vector3.BACK],
+	]:
+		place(main, line[0], line[1])
+		main.ozzie.move_input = line[1]
+		main.ozzie.press_pounce()
+		await seconds(0.5)
+		check(
+			absf(main.ozzie.global_position.x) < 5.85 and absf(main.ozzie.global_position.z) < 4.85,
+			"stayed inside at %s" % main.ozzie.global_position
+		)
+	check_eq(main.ozzie.recoveries, 0, "no rescue needed")

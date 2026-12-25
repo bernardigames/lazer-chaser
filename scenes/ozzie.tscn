@@ -1,20 +1,17 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/ozzie.gd" id="1_ozzie"]
-[ext_resource type="Resource" path="res://scripts/chase_tuning.tres" id="2_tuning"]
-[ext_resource type="Script" path="res://scripts/steering_input.gd" id="3_steering"]
-[ext_resource type="Script" path="res://scripts/ozzie_visual.gd" id="4_visual"]
+[ext_resource type="Script" path="res://scripts/ozzie.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ozzie_visual.gd" id="2"]
 
-[node name="Ozzie" type="CharacterBody2D"]
-motion_mode = 1
-script = ExtResource("1_ozzie")
-tuning = ExtResource("2_tuning")
+[node name="Ozzie" type="CharacterBody3D"]
+collision_layer = 2
+script = ExtResource("1")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="Body" type="CollisionShape3D" parent="."]
+unique_name_in_owner = true
 
-[node name="SteeringInput" type="Node" parent="."]
-script = ExtResource("3_steering")
-tuning = ExtResource("2_tuning")
+[node name="OzzieVisual" type="Node3D" parent="."]
+script = ExtResource("2")
 
-[node name="Visual" type="Node2D" parent="."]
-script = ExtResource("4_visual")
+[node name="Pivot" type="Node3D" parent="OzzieVisual"]
+unique_name_in_owner = true

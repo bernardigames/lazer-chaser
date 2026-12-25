@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="description" content="A cozy 3D chase: follow the laser dot over, under and around the living room.">
+	<meta name="theme-color" content="#cdb495">
+	<title>$GODOT_PROJECT_NAME</title>
+	<style>
+		html, body {
+			margin: 0;
+			height: 100%;
+			overflow: hidden;
+			background: #cdb495;
+			color: #4a3024;
+			font: 700 1.125rem/1.5 "Atkinson Hyperlegible", "Trebuchet MS", system-ui, sans-serif;
+			touch-action: none;
+		}
+		#canvas { display: block; }
+		#canvas:focus { outline: none; }
+		#status {
+			position: fixed;
+			inset: 0;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			gap: 1.5rem;
+			padding: 1.5rem;
+			box-sizing: border-box;
+			text-align: center;
+			background: radial-gradient(circle at 50% 40%, #e3d0b4, #cdb495 70%);
+		}
+		#status[hidden] { display: none; }
+		#logo { width: min(44rem, 88vw); height: auto; }
+		#status p { margin: 0; }
+		#progress {
+			width: min(24rem, 80vw);
+			height: 1.125rem;
+			padding: 0.25rem;
+			box-sizing: content-box;
+			border-radius: 1rem;
+			background: #f7ecd8;
+			box-shadow: 0 0.2rem 0.5rem #6a483455;
+		}
+		#fill {
+			width: 0;
+			min-width: 1.125rem;
+			height: 100%;
+			border-radius: 1rem;
+			background: linear-gradient(90deg, #29bfcc, #8cd49e, #facc66, #fa6b66);
+			background-size: min(24rem, 80vw) 100%;
+		}
+		#touch { display: none; }
+		@media (hover: none) and (pointer: coarse) { #touch { display: block; } }
+	</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+	<canvas id="canvas">Lazer Chaser needs a browser with canvas support.</canvas>
+	<noscript>Lazer Chaser needs JavaScript to run.</noscript>
+
+	<div id="status">
+		<img id="logo" src="$GODOT_SPLASH" alt="Lazer Chaser">
+		<div id="progress" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
+		<p id="message" role="status">Waking up Ozzie…</p>
+		<p id="touch">You will need a keyboard or gamepad to play.</p>
+	</div>
+
+	<script>
+// The export packs the engine with gzip (see pack_wasm.gd). Unpack it here,
+// unless the server or a build without the plugin already gave us plain wasm.
+(function () {
+	const plainFetch = window.fetch.bind(window);
+
+	async function unpack(response) {
+		if (!response.ok || !response.body) {
+			return response;
+		}
+		const reader = response.body.getReader();
+		const chunks = [];
+		let length = 0;
+		let ended = false;
+		while (length < 2 && !ended) {
+			const { done, value } = await reader.read();
+			ended = done;
+			if (value) {
+				chunks.push(value);
+				length += value.length;
+			}
+		}
+		const magic = chunks.flatMap((chunk) => Array.from(chunk.subarray(0, 2)));
+		const packed = magic[0] === 0x1f && magic[1] === 0x8b;
+		let stream = new ReadableStream({
+			start(controller) {
+				chunks.forEach((chunk) => controller.enqueue(chunk));
+			},
+			async pull(controller) {
+				const { done, value } = await reader.read();
+				if (done) {
+					controller.close();
+				} else {
+					controller.enqueue(value);
+				}
+			},
+			cancel: (reason) => reader.cancel(reason),
+		});
+		if (packed) {
+			stream = stream.pipeThrough(new DecompressionStream('gzip'));
+		}
+		return new Response(stream, { headers: { 'Content-Type': 'application/wasm' } });
+	}
+
+	window.fetch = function (resource, options) {
+		const url = String(resource instanceof Request ? resource.url : resource);
+		const response = plainFetch(resource, options);
+		return /\.wasm(\?|$)/.test(url) ? response.then(unpack) : response;
+	};
+}());
+	</script>
+	<script src="$GODOT_URL"></script>
+	<script>
+(function () {
+	const config = $GODOT_CONFIG;
+	const status = document.getElementById('status');
+	const progress = document.getElementById('progress');
+	const fill = document.getElementById('fill');
+	const message = document.getElementById('message');
+
+	function fail(error) {
+		console.error(error);
+		progress.hidden = true;
+		message.textContent = `Ozzie could not wake up. ${error instanceof Error ? error.message : error}`;
+		status.hidden = false;
+	}
+
+	const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
+	if (typeof DecompressionStream === 'undefined') {
+		missing.push('DecompressionStream');
+	}
+	if (missing.length > 0) {
+		fail(`This browser is missing: ${missing.join(', ')}. Please try an up-to-date one.`);
+		return;
+	}
+
+	new Engine(config).startGame({
+		onProgress(current, total) {
+			if (total > 0) {
+				const percent = Math.min(Math.round((current / total) * 100), 100);
+				fill.style.width = `${percent}%`;
+				progress.setAttribute('aria-valuenow', percent);
+			}
+		},
+	}).then(() => {
+		status.hidden = true;
+	}, fail);
+}());
+	</script>
+</body>
+</html>

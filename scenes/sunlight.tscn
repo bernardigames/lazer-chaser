@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/light_cookies.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/sunlight.gd" id="2"]
+
+[sub_resource type="Environment" id="room_air"]
+background_mode = 1
+background_color = Color(0.70, 0.58, 0.46, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 0.915, 0.83, 1)
+ambient_light_energy = 0.60
+tonemap_mode = 2
+tonemap_exposure = 1.18
+tonemap_white = 4.0
+ssao_enabled = true
+ssao_radius = 0.6
+ssao_intensity = 1.8
+ssao_power = 1.4
+glow_enabled = true
+glow_intensity = 0.55
+glow_strength = 0.95
+glow_bloom = 0.02
+glow_blend_mode = 1
+glow_hdr_threshold = 1.35
+adjustment_enabled = true
+adjustment_contrast = 1.04
+adjustment_saturation = 1.02
+
+[node name="Sunlight" type="Node3D"]
+script = ExtResource("2")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("room_air")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.64261, -0.53174, 0.55164, 0.00000, 0.71998, 0.69400, -0.76619, 0.44597, -0.46267, 0, 6, 0)
+light_color = Color(1, 0.91, 0.76, 1)
+light_energy = 1.35
+light_angular_distance = 0.9
+shadow_enabled = true
+shadow_blur = 1.4
+shadow_opacity = 0.86
+directional_shadow_mode = 0
+directional_shadow_max_distance = 16.0
+
+[node name="Fill" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.848, 0.297, -0.439, 0, 0.828, 0.560, 0.530, -0.475, 0.703, 0, 6, 0)
+light_color = Color(1, 0.90, 0.80, 1)
+light_energy = 0.22
+light_specular = 0.0
+
+[node name="OzzieKey" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.978, -0.119, 0.170, 0, 0.819, 0.574, -0.208, -0.561, 0.801, 0, 6, 0)
+light_color = Color(1, 0.96, 0.90, 1)
+light_energy = 0.42
+light_specular = 0.0
+light_cull_mask = 2
+
+[node name="LightCookies" type="Node3D" parent="."]
+script = ExtResource("1")

@@ -21,3 +21,4 @@ mono_crash.*.json
 Thumbs.db
 .vscode/
 .idea/
+/archive/
