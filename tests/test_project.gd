@@ -48,6 +48,15 @@ func test_gamepad_button_bindings() -> void:
 		_check_triggers_only(event, action, bindings.keys())
 
 
+func test_left_mouse_steers() -> void:
+	var event: InputEventMouseButton = InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = true
+	_check_triggers_only(
+		event, &"pointer_steer", [&"pointer_steer", &"action_primary", &"action_secondary"]
+	)
+
+
 func test_left_stick_bindings() -> void:
 	var bindings: Dictionary[StringName, Vector2] = {
 		&"move_left": Vector2.LEFT,

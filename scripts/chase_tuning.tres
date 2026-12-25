@@ -1,0 +1,50 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/tuning.gd" id="1_tuning"]
+[ext_resource type="Script" path="res://scripts/sweep.gd" id="2_sweep"]
+
+[sub_resource type="Resource" id="sweep_1"]
+script = ExtResource("2_sweep")
+waypoints = PackedVector2Array(790, 420, 720, 170, 890, 170, 750, 380, 770, 260, 810, 360, 880, 110)
+speed = 310.0
+dwell_ticks = PackedInt32Array(12, 12, 12, 12, 12, 12, 25)
+preview_ticks = 39
+
+[sub_resource type="Resource" id="sweep_2"]
+script = ExtResource("2_sweep")
+waypoints = PackedVector2Array(160, 360, 130, 450, 120, 340, 230, 300, 180, 470, 190, 270, 70, 370, 90, 480, 80, 220)
+speed = 335.0
+dwell_ticks = PackedInt32Array(8, 8, 8, 8, 8, 8, 8, 8, 24)
+preview_ticks = 39
+
+[sub_resource type="Resource" id="sweep_3"]
+script = ExtResource("2_sweep")
+waypoints = PackedVector2Array(860, 140, 850, 330, 880, 440, 860, 300, 780, 460, 740, 310)
+speed = 375.0
+dwell_ticks = PackedInt32Array(7, 7, 7, 7, 7, 26)
+preview_ticks = 39
+
+[resource]
+script = ExtResource("1_tuning")
+logical_size = Vector2(960, 540)
+floor_rect = Rect2(40, 76, 880, 436)
+wall_thickness = 12.0
+couch_rect = Rect2(318, 76, 328, 93)
+ottoman_rect = Rect2(435, 290, 90, 60)
+tile_size = 64.0
+grout_width = 2.0
+start_position = Vector2(105, 425)
+start_facing = Vector2(1, 0)
+collision_radius = 14.0
+run_speed = 148.0
+run_acceleration = 1500.0
+coast_deceleration = 780.0
+facing_min_speed = 12.0
+brake_speed = 92.0
+brake_acceleration = 2200.0
+dot_radius = 7.0
+chevron_hide_distance = 28.0
+sweeps = Array[ExtResource("2_sweep")]([SubResource("sweep_1"), SubResource("sweep_2"), SubResource("sweep_3")])
+stick_dead_zone = 0.2
+pointer_dead_zone = 6.0
+pointer_full_distance = 48.0
