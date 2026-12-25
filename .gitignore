@@ -1,0 +1,23 @@
+# Godot 4 generated cache
+.godot/
+
+# Android build template and exported builds
+/android/
+/build/
+/builds/
+/export/
+*.apk
+*.aab
+*.pck
+
+# Mono / C# (not used, but the editor can generate these)
+.mono/
+data_*/
+mono_crash.*.json
+
+# Logs and OS / editor clutter
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
