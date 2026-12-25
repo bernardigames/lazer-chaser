@@ -8,8 +8,9 @@ func test_main_scene_shows_title() -> void:
 	check_eq(ResourceUID.ensure_path(path), "res://scenes/main.tscn", "main scene path")
 	var main: Node = (load(path) as PackedScene).instantiate()
 	add_child(main)
-	var title: Label = main.get_node("%TitleLabel")
-	check_eq(title.text, "Lazer Chaser", "title text")
+	var title: TextureRect = main.get_node("UI/Panels").get_node("%Title")
+	check_eq(title.accessibility_name, "Lazer Chaser", "title text")
+	check(title.texture != null, "title should show the logo")
 	check(title.is_visible_in_tree(), "title should be visible")
 
 
@@ -79,3 +80,14 @@ func _check_triggers_only(event: InputEvent, expected: StringName, actions: Arra
 			action == expected,
 			"'%s' triggers %s" % [event.as_text(), action]
 		)
+
+
+func test_branding_settings() -> void:
+	for setting: String in ["config/icon", "boot_splash/image"]:
+		var path: String = ProjectSettings.get_setting("application/%s" % setting)
+		check(path.begins_with("res://assets/art/branding/"), "%s uses the branding" % setting)
+		check(FileAccess.file_exists(path), "%s exists" % path)
+	# The splash, the letterbox and the HUD strip are one surface.
+	var splash: Color = ProjectSettings.get_setting("application/boot_splash/bg_color")
+	check_eq(splash.to_html(false), "28222a", "splash background")
+	check_eq(RenderingServer.get_default_clear_color().to_html(false), "28222a", "letterbox")

@@ -1,0 +1,167 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/panels.gd" id="1_panels"]
+[ext_resource type="Resource" path="res://scripts/chase_tuning.tres" id="2_tuning"]
+[ext_resource type="Script" path="res://scripts/input_glyph.gd" id="3_glyph"]
+[ext_resource type="Texture2D" path="res://assets/art/branding/logo_1920.png" id="4_logo"]
+
+[node name="Panels" type="Control" node_paths=PackedStringArray("glyphs")]
+process_mode = 3
+offset_right = 960.0
+offset_bottom = 540.0
+script = ExtResource("1_panels")
+tuning = ExtResource("2_tuning")
+glyphs = [NodePath("Floor/StartPanel/Rows/Controls/SteerGlyph"), NodePath("Floor/StartPanel/Rows/Controls/PounceGlyph"), NodePath("Floor/StartPanel/Rows/Controls/BrakeGlyph"), NodePath("Floor/StartPanel/Rows/Action/Glyph"), NodePath("Floor/PausePanel/Rows/Action/Glyph"), NodePath("Floor/ResultPanel/Rows/Action/Glyph")]
+
+[node name="Floor" type="CenterContainer" parent="."]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 76.0
+offset_right = 920.0
+offset_bottom = 512.0
+
+[node name="StartPanel" type="PanelContainer" parent="Floor"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Floor/StartPanel"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Title" type="TextureRect" parent="Floor/StartPanel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(440, 75)
+size_flags_horizontal = 4
+accessibility_name = "Lazer Chaser"
+texture = ExtResource("4_logo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Controls" type="GridContainer" parent="Floor/StartPanel/Rows"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 12
+columns = 2
+
+[node name="Steer" type="Label" parent="Floor/StartPanel/Rows/Controls"]
+layout_mode = 2
+theme_type_variation = &"ControlLabel"
+text = "Steer"
+
+[node name="SteerGlyph" type="Control" parent="Floor/StartPanel/Rows/Controls"]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("3_glyph")
+action = &"steer"
+
+[node name="Pounce" type="Label" parent="Floor/StartPanel/Rows/Controls"]
+layout_mode = 2
+theme_type_variation = &"ControlLabel"
+text = "Pounce"
+
+[node name="PounceGlyph" type="Control" parent="Floor/StartPanel/Rows/Controls"]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("3_glyph")
+action = &"action_primary"
+
+[node name="Brake" type="Label" parent="Floor/StartPanel/Rows/Controls"]
+layout_mode = 2
+theme_type_variation = &"ControlLabel"
+text = "Brake"
+
+[node name="BrakeGlyph" type="Control" parent="Floor/StartPanel/Rows/Controls"]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("3_glyph")
+action = &"action_secondary"
+
+[node name="Action" type="HBoxContainer" parent="Floor/StartPanel/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="StartButton" type="Button" parent="Floor/StartPanel/Rows/Action"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(140, 44)
+text = "Start"
+
+[node name="Glyph" type="Control" parent="Floor/StartPanel/Rows/Action"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("3_glyph")
+action = &"action_primary"
+
+[node name="PausePanel" type="PanelContainer" parent="Floor"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Floor/PausePanel"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Heading" type="Label" parent="Floor/PausePanel/Rows"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "Pause"
+horizontal_alignment = 1
+
+[node name="Action" type="HBoxContainer" parent="Floor/PausePanel/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="ResumeButton" type="Button" parent="Floor/PausePanel/Rows/Action"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(140, 44)
+text = "Resume"
+
+[node name="Glyph" type="Control" parent="Floor/PausePanel/Rows/Action"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("3_glyph")
+action = &"action_primary"
+
+[node name="ResultPanel" type="PanelContainer" parent="Floor"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Floor/ResultPanel"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="ResultHeading" type="Label" parent="Floor/ResultPanel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Heading"
+horizontal_alignment = 1
+
+[node name="ResultSummary" type="Label" parent="Floor/ResultPanel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Summary"
+horizontal_alignment = 1
+
+[node name="Action" type="HBoxContainer" parent="Floor/ResultPanel/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="RetryButton" type="Button" parent="Floor/ResultPanel/Rows/Action"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(140, 44)
+text = "Retry"
+
+[node name="Glyph" type="Control" parent="Floor/ResultPanel/Rows/Action"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("3_glyph")
+action = &"action_primary"

@@ -4,6 +4,8 @@ extends Node
 ## Priority is keyboard/D-pad, then stick, then pointer. The devices share the
 ## move_* actions, so their bindings are read one device type at a time.
 
+enum Device { NONE, KEYBOARD, GAMEPAD, MOUSE }
+
 const Tuning: GDScript = preload("res://scripts/tuning.gd")
 const POINTER_ACTION: StringName = &"pointer_steer"
 const DIRECTIONS: Dictionary[StringName, Vector2] = {
@@ -73,10 +75,43 @@ func get_steering(center: Vector2) -> Vector2:
 	return steering
 
 
-func _get_digital() -> Vector2:
+## Returns the device that get_steering() follows, or NONE. A held pointer
+## counts even while Ozzie rests at its target.
+func get_driving_device() -> Device:
+	if not _get_digital().is_zero_approx():
+		var has_keys: bool = not _get_digital(true).is_zero_approx()
+		return Device.KEYBOARD if has_keys else Device.GAMEPAD
+	if not _get_stick().is_zero_approx():
+		return Device.GAMEPAD
+	return Device.MOUSE if _pointer_armed else Device.NONE
+
+
+func is_pointer_armed() -> bool:
+	return _pointer_armed
+
+
+## Latest pointer position in logical coordinates. Only kept up while armed.
+func get_pointer_position() -> Vector2:
+	return _pointer_position
+
+
+## Returns the stick pushed furthest on any gamepad, without a dead zone.
+func get_raw_stick() -> Vector2:
+	var strongest: Vector2 = Vector2.ZERO
+	for device: int in _get_gamepads():
+		var raw: Vector2 = _get_raw_stick(device)
+		if raw.length_squared() > strongest.length_squared():
+			strongest = raw
+	return strongest
+
+
+## Direction of the held keys and, unless `keys_only`, D-pad buttons.
+func _get_digital(keys_only: bool = false) -> Vector2:
 	var sum: Vector2 = Vector2.ZERO
 	for action: StringName in DIRECTIONS:
 		for event: InputEvent in InputMap.action_get_events(action):
+			if keys_only and event is not InputEventKey:
+				continue
 			if _is_held(event):
 				sum += DIRECTIONS[action]
 				break
@@ -98,13 +133,9 @@ func _is_held(event: InputEvent) -> bool:
 
 
 func _get_stick() -> Vector2:
-	var strongest: Vector2 = Vector2.ZERO
-	for device: int in _get_gamepads():
-		var raw: Vector2 = _get_raw_stick(device)
-		if raw.length_squared() > strongest.length_squared():
-			strongest = raw
-	var strength: float = inverse_lerp(tuning.stick_dead_zone, 1.0, strongest.length())
-	return strongest.normalized() * clampf(strength, 0.0, 1.0)
+	var stick: Vector2 = get_raw_stick()
+	var strength: float = inverse_lerp(tuning.stick_dead_zone, 1.0, stick.length())
+	return stick.normalized() * clampf(strength, 0.0, 1.0)
 
 
 func _get_raw_stick(device: int) -> Vector2:

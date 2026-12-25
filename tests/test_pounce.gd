@@ -9,6 +9,7 @@ const OzzieVisual: GDScript = preload("res://scripts/ozzie_visual.gd")
 const Pounce: GDScript = preload("res://scripts/pounce.gd")
 const PounceFeedback: GDScript = preload("res://scripts/pounce_feedback.gd")
 const RangeRing: GDScript = preload("res://scripts/range_ring.gd")
+const Run: GDScript = preload("res://scripts/run.gd")
 const Sweep: GDScript = preload("res://scripts/sweep.gd")
 const SweepRunner: GDScript = preload("res://scripts/sweep_runner.gd")
 const Tuning: GDScript = preload("res://scripts/tuning.gd")
@@ -253,6 +254,7 @@ func test_last_point_wins_and_freezes_play() -> void:
 	var expected: float = _tuning.lunge_hit_speed * _tuning.lunge_ticks * TICK
 	check(absf(lunged - expected) < 0.01, "finishes the lunge, moved %f" % lunged)
 	check_eq(_ozzie.velocity, Vector2.ZERO, "halts")
+	_check_visuals(false, OzzieVisual.Pose.WIN, "after the lunge")
 
 	var halted_at: Vector2 = _ozzie.position
 	_hold(KEY_D)
@@ -399,12 +401,15 @@ func _start(
 	_ring = _main.get_node("RangeRing")
 	for node: Node in [
 		_main, _main.get_node("Room"), _ozzie, _ozzie.get_node("SteeringInput"),
-		_sweeps, _sweeps.get_node("Dot"), _pounce, _feedback, _ring,
+		_sweeps, _sweeps.get_node("Dot"), _pounce, _feedback, _ring, _main.get_node("Run"),
 	]:
 		node.set("tuning", _tuning)
 	add_child(_main)
-	for node: Node in [_ozzie, _sweeps, _feedback, _pounce]:
+	# The run is never stepped here, so no result panel opens.
+	var run: Run = _main.get_node("Run")
+	for node: Node in [_ozzie, _sweeps, _feedback, _pounce, run]:
 		node.set_physics_process(false)
+	run.start_run()
 	_pounce.pounce_started.connect(func(hit: bool) -> void: _log.append(["started", hit]))
 	_pounce.point_scored.connect(func(total: int) -> void: _log.append(["scored", total]))
 	_pounce.pounce_missed.connect(func() -> void: _log.append(["missed"]))

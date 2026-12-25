@@ -8,6 +8,10 @@
 [ext_resource type="Script" path="res://scripts/range_ring.gd" id="6_ring"]
 [ext_resource type="Script" path="res://scripts/pounce.gd" id="7_pounce"]
 [ext_resource type="Script" path="res://scripts/pounce_feedback.gd" id="8_feedback"]
+[ext_resource type="Script" path="res://scripts/run.gd" id="9_run"]
+[ext_resource type="Script" path="res://scripts/active_input.gd" id="10_input"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="11_hud"]
+[ext_resource type="PackedScene" path="res://scenes/panels.tscn" id="12_panels"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -30,10 +34,9 @@ pounce = NodePath("../Pounce")
 
 [node name="Label" type="Label" parent="PounceFeedback"]
 visible = false
-theme_override_colors/font_color = Color(1, 0.96862745, 0.92156863, 1)
+theme_type_variation = &"RoomFeedback"
 theme_override_colors/font_outline_color = Color(0.21176471, 0.1254902, 0.16470589, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 
 [node name="Pounce" type="Node" parent="." node_paths=PackedStringArray("ozzie", "sweeps", "range_ring")]
@@ -43,15 +46,29 @@ ozzie = NodePath("../Ozzie")
 sweeps = NodePath("../Sweeps")
 range_ring = NodePath("../RangeRing")
 
+[node name="Run" type="Node" parent="." node_paths=PackedStringArray("ozzie", "sweeps", "pounce", "feedback")]
+process_mode = 3
+script = ExtResource("9_run")
+tuning = ExtResource("2_tuning")
+ozzie = NodePath("../Ozzie")
+sweeps = NodePath("../Sweeps")
+pounce = NodePath("../Pounce")
+feedback = NodePath("../PounceFeedback")
+
+[node name="ActiveInput" type="Node" parent="." node_paths=PackedStringArray("steering")]
+process_mode = 3
+script = ExtResource("10_input")
+tuning = ExtResource("2_tuning")
+steering = NodePath("../Ozzie/SteeringInput")
+
 [node name="UI" type="CanvasLayer" parent="."]
 
-[node name="TitleLabel" type="Label" parent="UI"]
-unique_name_in_owner = true
-offset_left = 40.0
-offset_top = 12.0
-offset_right = 920.0
-offset_bottom = 60.0
-theme_override_colors/font_color = Color(1, 0.96862745, 0.92156863, 1)
-theme_override_font_sizes/font_size = 24
-horizontal_alignment = 1
-vertical_alignment = 1
+[node name="Hud" parent="UI" node_paths=PackedStringArray("run", "pounce", "active_input") instance=ExtResource("11_hud")]
+run = NodePath("../../Run")
+pounce = NodePath("../../Pounce")
+active_input = NodePath("../../ActiveInput")
+
+[node name="Panels" parent="UI" node_paths=PackedStringArray("run", "pounce", "active_input") instance=ExtResource("12_panels")]
+run = NodePath("../../Run")
+pounce = NodePath("../../Pounce")
+active_input = NodePath("../../ActiveInput")

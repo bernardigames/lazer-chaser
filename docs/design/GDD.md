@@ -8,7 +8,7 @@ Ozzie is a little dog with a big opinion about the red dot skittering across his
 
 **Genre and format.** Single-player, top-down 2D arcade chase. A fixed overhead view keeps the dog, the furniture and the next turn visible together. Godot drawing primitives cover the prototype art and poses.
 
-**Platforms.** Windows and Linux desktop, with keyboard, mouse-assisted steering, and gamepad support.
+**Platform.** Desktop browsers only, with keyboard and mouse controls and gamepad support via the browser Gamepad API. Use a single-threaded Godot Web export with WebGL and the Compatibility renderer.
 
 **Ozzie.** A small, compact dog with short legs and a slightly scruffy, curly all-white coat, like a bichon/poodle mix. His soft folded ears disappear into the fluff. Give him round dark eyes, a dark nose, and a faint tan-rust tint around the muzzle. His fluffy plume tail curls up over his back and starts wagging before the rest of him moves. He takes each miss personally for about half a second. Read his heading from the nose and his silhouette from the plume. Use [Ozzie’s portrait](../../assets/pup-portrait.png) as the likeness reference and a candidate for the app icon. The prototype silhouette uses his coat and tail without accessories.
 
@@ -148,7 +148,7 @@ Within 65 px of either furniture footprint, the dot spends roughly 32%, 37% and 
 
 Use keyboard/D-pad direction first, then stick, then pointer. The stick uses a radial 0.20 dead zone with linear remapping of the remaining magnitude to 0–1. For pointer steering, clamp the target to legal floor bounds for Ozzie's center, stop requesting movement within 6 px, and ramp input strength from zero at 6 px to full at 48 px. Furniture stays solid when a pointer target lies behind or inside it. Consume UI clicks and panel confirmation presses through release so they cannot steer or pounce into play. Discard pointer steering when it leaves the logical frame or a panel opens. Re-arm on a fresh floor press. A held, valid floor press remains armed when keyboard, D-pad, or stick temporarily takes movement priority. Resume steering toward the current pointer target on the next tick with no higher-priority direction.
 
-Track active input for glyphs independently of steering priority. Default to Keyboard. Switch on a fresh mapped keyboard key, mouse button press, mapped gamepad or D-pad press, or deliberate analog or pointer motion. For analog motion, use a stick entering the active range above 0.20 or changing across one tick by at least 0.10 in raw vector length of the difference while active. For the pointer, use at least 3 logical px of movement in one tick while a valid floor press is held. Idle, hold and release events alone do not switch glyphs. Use the most recent qualifying event in a tick, giving tied events to the device driving movement, then Keyboard, Gamepad, Mouse in that order. Mouse mode shows the left-button steer glyph and retains Space and Shift for Pounce and Brake. Keyboard mode shows directional keys, Space and Shift. Gamepad mode shows stick or D-pad, south and west face glyphs.
+Track active input for glyphs independently of steering priority. Default to Keyboard. Switch on a fresh mapped keyboard key, mouse button press, mapped gamepad or D-pad press, or deliberate analog or pointer motion. For analog motion, use a stick entering the active range above 0.20 or changing across one tick by at least 0.10 in raw vector length of the difference while active. For the pointer, use at least 3 logical px of movement in one tick while a valid floor press is held. Idle, hold and release events alone do not switch glyphs. Use the latest mapped press when multiple devices press in the same physics tick. When stick or pointer motion contributes a same-tick tie, prefer the steering device if it is among the tied devices. Otherwise use Keyboard → Gamepad → Mouse. Mouse mode shows the left-button steer glyph and retains Space and Shift for Pounce and Brake. Keyboard mode shows directional keys, Space and Shift. Gamepad mode shows stick or D-pad, south and west face glyphs.
 
 ## 5. Prototype scope
 
@@ -157,12 +157,12 @@ Track active input for glyphs independently of steering priority. Default to Key
 - One living room with two solid obstacles, three scripted sweeps of one dot, and a repeatable 45-second run.
 - Ozzie's run, skid, brake, pounce, and score feedback. Fixed camera and procedural Godot visuals.
 - Start, pause, timeout, win, retry, and readable keyboard, pointer and gamepad controls.
-- Short sound cues with equivalent visual feedback. Windows and Linux playtest builds.
+- Short sound cues with equivalent visual feedback. A WebGL playtest build for desktop browsers.
 
 **OUT**
 
 - Additional rooms, wall-climbing dots, randomized routes, stamina, destructible props, and a visible laser-pointer operator.
-- Campaign progression, persistent scores, multiplayer and console, mobile or web exports.
+- Campaign progression, persistent scores, multiplayer and native desktop, console or mobile exports.
 - Sprite rigs, voiceover, and soundtrack.
 
 ## 6. Art and audio
@@ -173,7 +173,7 @@ Treat the room as a warm, uncluttered cartoon seen overhead. Use Godot primitive
 | --- | --- | --- |
 | Room | Terracotta tile `#AC7056`, grout `#935B46`, boundary `#6A4838` | Draw 64 × 64 px matte square tiles clipped to the floor, with 2 px grout lines anchored to (40, 76). Draw a solid 12 px perimeter outside the floor. The inner edge of the wall meets the floor boundary. |
 | Furniture | Couch `#465A69`, ottoman `#625477`, edges `#2E2734` | Rounded fronts with dark footprint edges. Keep decorative cushions inside the silhouettes. |
-| Ozzie | Fur `#FFF8EF`, muzzle tint `#D9AF93`, eyes and nose `#251A1A`, outline `#33251F` | Roughly 42 × 34 px silhouette, including the back-curled plume. Use a continuous 2 px dark outline, rounded tufts, a low soft contact shadow and short paws that alternate during the run. Keep the rust tint local to the muzzle. Wag the plume, squat for Brake, stretch into the pounce, splay the paws on a miss, and hold a belly flop on a win. |
+| Ozzie | Fur `#FFF8EF`, folded ears `#E6D8CA`, curl seams `#D6C8BC`, muzzle tint `#D9AF93`, eyes and nose `#251A1A`, outline `#33251F` | Roughly 42 × 34 px silhouette, including the back-curled plume. Use a continuous 2 px dark outline, rounded tufts, a low soft contact shadow and short paws that alternate during the run. Keep the rust tint local to the muzzle. Wag the plume, squat for Brake, stretch into the pounce, splay the paws on a miss, and hold a belly flop on a win. |
 | Dot and route | Hot core `#FFD8DF`, laser red `#FF344F`, rim `#FFF7EB`, dark edge `#310B19` | Draw a 5 px radius hot center inside the 7 px radius red disc. Add the continuous 2 px light rim and 2 px dark edge outside the red disc. Center the hollow chevron at the destination waypoint, with its tip aligned from the segment origin toward the destination. Use a 12 px wide × 10 px long chevron with a 2 px light stroke and 1 px dark keyline. During dwell draw it at the following waypoint, aimed along the outgoing segment. Hide it whenever its center is 28 px or less from the dot center. Preview shows only a 16 × 16 px hollow diamond centered on the spawn, with the same 2 px light stroke and 1 px dark keyline. |
 | Range and feedback | Ring `#FFF7EB`, edge `#36202A` | Draw a 1 px dashed ring with a 52 px radius centered on Ozzie during the sweep. When pounce can score, draw the ring as a 3 px solid line and show “Pounce!” in the HUD. Hide the ring in preview. Show “Almost!” with one local 0.25 s ripple on a point. Show “Miss!” briefly on a miss and suppress readiness during recovery. Avoid full-screen flashes. |
 | HUD | Strip `#28222A`, text `#FFF7EB`, secondary `#E1CBD0` | Use rect (40, 12)–(920, 60), 48 px high, with a 4 px gap before the top wall. Put “Almosts 0/3” at the left, whole-second countdown at the right, and the current pounce state in the center. Show “Next sweep” during the diamond preview and “Get close, then pounce” with the active glyph while a dot is live and there is no readiness or recovery. Show a short recovery fill after a miss. Prioritize “Pounce!” over the hint when ready. Show the Brake binding on the start panel. |
@@ -191,11 +191,18 @@ Contrast uses sRGB relative luminance at full opacity. Ozzie’s coat against ti
 
 Use short, low-volume placeholder cues. Use mono WAV for clips, looping only the claw taps. Freeze or mute gameplay audio while paused and stop loops at results. Name files and Input Map actions in `snake_case` and scene nodes in `PascalCase`. No sprite imports are required.
 
+Browser audio starts only after the first user gesture, the press that activates Start on the title screen.
+
 ### Decisions for Development
 
 - Use 36 physics ticks (0.60 s) for both “Almost!” and “Miss!”, starting on the press that resolves the pounce. Pause freezes the label countdown. Keep the labels in the room. Place “Almost!” above the dot’s catch position and “Miss!” above Ozzie’s position at the missed press. Clamp the labels inside the floor. Use one 15-tick (0.25 s) ripple at the catch position. Keep the HUD center for readiness, recovery and preview.
 - Use the current placeholder stretch, miss splay and win poses until the procedural-character task (#8), which owns the final poses.
 - Emit `won` and freeze the timer on the third scoring tick. Finish the 11-tick hit lunge, halt Ozzie, then start the belly flop and show the win panel.
+- Show “Recovering” and the recovery fill in the HUD center while the miss cooldown is active. Keep “Miss!” above Ozzie in the room for the existing 36-tick cue.
+- Show time left on both results panels in whole seconds, rounded up like the HUD clock. Show “0 s left” at zero.
+- For input glyphs, use the latest mapped press when multiple devices press in the same physics tick. When stick or pointer motion contributes a same-tick tie, prefer the steering device if it is among the tied devices. Otherwise use the §4 fallback order.
+- Disable Retry for the first 30 physics ticks (0.50 s at 60 Hz) after either results panel opens. Discard activations during that window and require a fresh press after Retry enables. Focus Retry when it enables.
+- Keep the win panel at its normal size. If its centered position would cover any part of Ozzie’s belly flop, shift it to the side with more room at opening. Keep the panel fully on-screen and Ozzie’s full pose visible.
 
 ## 7. Milestone 1 build order
 
@@ -207,20 +214,21 @@ Use short, low-volume placeholder cues. Use mono WAV for clips, looping only the
 | 4 | Development | Dot sweeps and preview | 3 | The dot follows the tuning resource's routes at the specified speeds and dwell times, with visible waypoint and preview markers. |
 | 5 | Development | Pounce and scoring | 4 | An eligible in-range tap scores once and replaces the sweep, while an out-of-range or occluded tap starts the specified recovery. |
 | 6 | Design | App icon, title/logo treatment and UI font | 1 | Review the portrait as an icon candidate, hand off the chosen icon and title/logo treatment, and specify a licensed UI font with readable in-game numerals and glyph labels. |
-| 7 | Development | Run flow and HUD | 5, 6 | Start, pause, three-point win, timeout and retry work on both device families, with timer and pounce state visible. |
+| 7 | Development | Run flow and HUD | 5, 6 | Start, pause, three-point win, timeout and retry work with keyboard and mouse or with a gamepad, with timer and pounce state visible. |
 | 8 | Development | Procedural character and feedback | 7 | Ozzie, dot, readiness, misses and points read with audio muted, and enabled audio follows its cue triggers. |
-| 9 | Development | Desktop builds and smoke checks | 8 | Windows and Linux builds boot and the gameplay smoke checks cover a full win, an expiry and a clean retry. |
+| 9 | Development | Web build and smoke checks | 8 | The web export boots in a desktop browser over HTTP, and the smoke checks cover a full win, an expiry and a clean retry. |
 
 ### QA focus
 
-- Give fresh players one uncoached opening on keyboard or mouse-assisted controls and one on gamepad across the test group. Record time to first pounce attempt and first point, whether the dot and readiness cue are understood, and whether players voluntarily retry. Target a first point in 5–10 s for attentive newcomers, a roughly 16–22 s finish for practiced cutoff play, and a roughly 22–34 s finish for a typical first-time pursuer.
+- Run the web export over HTTP in desktop Chromium and Firefox. In each browser, smoke-test a full win, an expiry and a clean retry. Verify keyboard and mouse controls and gamepad input via the browser Gamepad API. Confirm that audio stays silent until the title screen Start press and that the opening sweep cue plays after it.
+- Give fresh players one uncoached opening in a desktop browser on keyboard or mouse-assisted controls and one on gamepad across the test group. Record time to first pounce attempt and first point, whether the dot and readiness cue are understood, and whether players voluntarily retry. Target a first point in 5–10 s for attentive newcomers, a roughly 16–22 s finish for practiced cutoff play, and a roughly 22–34 s finish for a typical first-time pursuer.
 - Repeat the §3 routes at 60 Hz, including the Brake comparison, both greedy tap cadences and the moving and parked camp comparisons. Validate all legs, including the closing segments. Check that the first dot moves on tick 1 and that the later previews each last 39 ticks. On each first active tick, test a fresh out-of-range press in normal play and an in-range, clear-LOS press with Ozzie placed beside the new dot in a test setup. Check the miss recovery and verify the 45 s budget after a missed intercept.
-- Steer and click along the couch’s rear edge. Verify the couch and wall read as one closed boundary and that no pointer target invites a pass behind the couch. Check corner slides, braking, pointer/UI focus, and letterboxing.
+- Steer and click along the couch’s rear edge. Verify the couch and wall read as one closed boundary and that no pointer target invites a pass behind the couch. Check corner slides, braking and pointer/UI focus in the browser. Resize the browser window and verify that the frame stays centered and letterboxes as needed.
 - In a dwell and on approach, check the chevron’s waypoint, orientation and 28 px hide distance. At fitted sizes, check the 48 px HUD and 12 px wall. Switch between keyboard, mouse and gamepad. Hold a floor press while briefly overriding it with keyboard or stick, then release the override and verify pointer steering resumes.
 - Try pounces at the range threshold, across an ottoman corner, while facing away, and into a solid. Verify one scoring test at launch, the facing snap, the 11-tick steering lock and the collision slide. Try steering or braking during the lunge and holding Pounce through recovery and a round change.
 - Check the room feedback locations, 36-tick labels, 15-tick catch ripple, and that the win panel waits for the final lunge to end.
 - Pause midway through a dwell, preview and miss recovery. Verify each resumes with the same time remaining. Exercise timeout at zero, first and second points before expiry, the third-point final-tick tie, and clean retries from both results.
-- With audio muted, verify Ozzie's silhouette, the active dot, the preview diamond, the range change, each point and the result remain distinct when the window is resized. At fitted 960 × 540 and 480 × 270 content sizes, check the bright red dot in motion and at dwell on bare tile, grout and over Ozzie’s coat. Verify the 2 px dark edge survives downscaling and the dot reads separately from the waypoint chevron.
+- With audio muted, verify Ozzie's silhouette, the active dot, the preview diamond, the range change, each point and the result remain distinct when the browser window is resized. At fitted 960 × 540 and 480 × 270 content sizes, check the bright red dot in motion and at dwell on bare tile, grout and over Ozzie’s coat. Verify the 2 px dark edge survives downscaling and the dot reads separately from the waypoint chevron.
 
 ## 8. Open questions and tuning risks
 
@@ -242,3 +250,7 @@ Use short, low-volume placeholder cues. Use mono WAV for clips, looping only the
 - ISS-10. Extended each sweep across the room and measured moving, parked, and spawn-diamond camping at normal pounce readiness.
 - ISS-11. Raised Run and Brake speeds, routed the dot beside both pieces of furniture and scaled the tile-audio thresholds.
 - ISS-12. Documented the 60 Hz greedy steering and tap rules, with observed timings and win counts.
+- Client change. Made the single-threaded Godot Web export with WebGL and the Compatibility renderer the sole build target. Added browser audio unlock on the title screen Start press and desktop-browser smoke checks.
+- #51. Clarified HUD recovery text and input glyph ties, aligned results time with the HUD clock, and specified the Retry delay and win-panel placement.
+- #65 (QA-61-2). Documented Ozzie’s folded-ear and curl-seam tints, which define those details while keeping the coat visually white.
+- #73 (QA-63-2). Aligned §4’s input glyph tie-break rule with the input glyph decision in Decisions for Development.

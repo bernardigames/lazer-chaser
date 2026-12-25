@@ -3,6 +3,7 @@ extends "res://tests/base_test.gd"
 
 const Main: GDScript = preload("res://scripts/main.gd")
 const Ozzie: GDScript = preload("res://scripts/ozzie.gd")
+const Run: GDScript = preload("res://scripts/run.gd")
 const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
 const FRAME: Vector2 = Vector2(960, 540)
 
@@ -40,6 +41,8 @@ func test_viewport_uses_fit_and_restores_it() -> void:
 func test_empty_window_keeps_the_last_fit() -> void:
 	var main: Main = MAIN_SCENE.instantiate()
 	add_child(main)
+	# Closes the title, which would keep the clicks from the floor.
+	(main.get_node("Run") as Run).start_run()
 	var fit: Transform2D = Main.get_fit(Vector2(1920, 1080), FRAME)
 	main._apply_fit(Vector2(1920, 1080))
 	# Viewports in a test cannot shrink to nothing, so the size is passed in.
@@ -60,6 +63,7 @@ func test_empty_window_keeps_the_last_fit() -> void:
 func test_pointer_steers_through_letterboxed_frame() -> void:
 	var main: Main = MAIN_SCENE.instantiate()
 	add_child(main)
+	(main.get_node("Run") as Run).start_run()
 	# As in a 4:3 window, whatever size the test window has.
 	var fit: Transform2D = Main.get_fit(Vector2(1920, 1440), FRAME)
 	get_viewport().canvas_transform = fit

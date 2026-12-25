@@ -4,8 +4,8 @@ Cues for GDD section 6. All files are mono, 16-bit, 44.1 kHz WAV, synthesized by
 
 | File | Cue | Trigger | Duration | Peak level |
 | --- | --- | --- | ---: | ---: |
-| `claw_taps_loop.wav` | Quick claw taps on tile (**loops**) | While Ozzie moves at least 120 px/s, including surface slides. Fade out in 0.10 s below that. | 0.72 s | -16 dBFS |
-| `paw_scuff.wav` | Paw scuff | Once when Brake is pressed above 130 px/s | 0.28 s | -6 dBFS |
+| `claw_taps_loop.wav` | Quick claw taps on tile (**loops**) | While Ozzie moves at least 182 px/s (`claw_loop_min_speed`), including surface slides. Fade out in 0.10 s below that. | 0.72 s | -16 dBFS |
+| `paw_scuff.wav` | Paw scuff | Once when Brake is pressed above 198 px/s (`brake_scuff_min_speed`) | 0.28 s | -6 dBFS |
 | `pounce_thump.wav` | Soft landing thump | Accepted pounce that scores, on input | 0.34 s | -6 dBFS |
 | `pounce_thump_miss.wav` | Lighter landing thump | Accepted pounce that misses, on input | 0.20 s | -10 dBFS |
 | `pointer_click.wav` | Pointer click | Each sweep spawn, including the opening | 0.13 s | -6 dBFS |
@@ -15,7 +15,7 @@ Cues for GDD section 6. All files are mono, 16-bit, 44.1 kHz WAV, synthesized by
 
 The loop and the miss thump are quieter on purpose.
 
-GDD section 6 (`docs/design/GDD.md`) is the source of truth for trigger thresholds. If this table differs, follow the GDD.
+`scripts/chase_tuning.tres` is the source of truth for the speed thresholds. The px/s values above are copies, so if they differ, follow the resource. GDD section 6 (`docs/design/GDD.md`) defines when each cue plays.
 
 ## Regenerate
 

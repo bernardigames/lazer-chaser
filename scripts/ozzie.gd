@@ -24,6 +24,8 @@ var is_halted: bool = false:
 		is_halted = value
 		if is_halted:
 			velocity = Vector2.ZERO
+			_lunge_ticks_left = 0
+			_steering.discard_pointer()
 
 var _lunge_ticks_left: int = 0
 var _lunge_speed: float = 0.0
@@ -37,8 +39,7 @@ func _ready() -> void:
 	var circle: CircleShape2D = CircleShape2D.new()
 	circle.radius = tuning.collision_radius
 	_collision.shape = circle
-	position = tuning.start_position
-	facing = tuning.start_facing.normalized()
+	reset()
 
 
 func _physics_process(delta: float) -> void:
@@ -50,6 +51,16 @@ func _physics_process(delta: float) -> void:
 		_move_and_adjust_velocity(delta)
 	else:
 		_run(delta)
+
+
+## Returns to the start of a run. A held pointer needs a fresh press.
+func reset() -> void:
+	is_halted = false
+	_lunge_ticks_left = 0
+	velocity = Vector2.ZERO
+	position = tuning.start_position
+	facing = tuning.start_facing.normalized()
+	_steering.discard_pointer()
 
 
 ## Starts moving along the current facing on the next tick. Steering, Brake and
@@ -65,6 +76,11 @@ func is_lunging() -> bool:
 
 func set_pose(pose: OzzieVisual.Pose) -> void:
 	_visual.pose = pose
+
+
+## Upright box around the current pose, facing included, in logical pixels.
+func get_pose_bounds() -> Rect2:
+	return _visual.global_transform * _visual.get_silhouette_bounds()
 
 
 func _run(delta: float) -> void:

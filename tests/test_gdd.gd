@@ -8,6 +8,7 @@ const Pounce: GDScript = preload("res://scripts/pounce.gd")
 const Sweep: GDScript = preload("res://scripts/sweep.gd")
 const SweepRunner: GDScript = preload("res://scripts/sweep_runner.gd")
 const Tuning: GDScript = preload("res://scripts/tuning.gd")
+const Run: GDScript = preload("res://scripts/run.gd")
 const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
 const SHIPPED: Tuning = preload("res://scripts/chase_tuning.tres")
 const GDD_PATH: String = "res://docs/design/GDD.md"
@@ -28,7 +29,9 @@ const CUTOFF_POSITIONS: Array[Vector2] = [Vector2(810, 460), Vector2(752, 267), 
 const AIM_REACHED_DISTANCE: float = 12.0
 const BRAKE_DISTANCE: float = 58.0
 const READY_TICKS_BEFORE_TAP: int = 6
-const TICK_LIMIT: int = 45 * 60
+## §2 time left when the timer freezes on the win.
+const CUTOFF_SECONDS_LEFT: float = 31.73
+const RUN_SECONDS: float = 45.0
 
 
 func _exit_tree() -> void:
@@ -68,10 +71,10 @@ func test_cutoff_walkthrough_scores_on_the_gdd_ticks() -> void:
 	var sweeps: SweepRunner = main.get_node("Sweeps")
 	var pounce: Pounce = main.get_node("Pounce")
 	var feedback: Node = main.get_node("PounceFeedback")
-	for node: Node in [ozzie, sweeps, feedback, pounce]:
+	var run: Run = main.get_node("Run")
+	for node: Node in [ozzie, sweeps, feedback, pounce, run]:
 		node.set_physics_process(false)
-	# Undo any tick that ran before the physics loop was stopped.
-	sweeps.restart()
+	run.start_run()
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 
@@ -82,7 +85,7 @@ func test_cutoff_walkthrough_scores_on_the_gdd_ticks() -> void:
 	var ready_ticks: int = 0
 	var is_braking: bool = false
 	_hold_pointer(CUTOFF_AIMS[0][0])
-	for tick: int in range(1, TICK_LIMIT + 1):
+	for tick: int in range(1, SHIPPED.run_ticks + 1):
 		var aims: Array = CUTOFF_AIMS[pounce.score]
 		var aim: Vector2 = aims[aim_index]
 		if aim_index < aims.size() - 1 and ozzie.position.distance_to(aim) <= AIM_REACHED_DISTANCE:
@@ -107,6 +110,7 @@ func test_cutoff_walkthrough_scores_on_the_gdd_ticks() -> void:
 			_send_key(KEY_SPACE, false)
 		var score_before: int = pounce.score
 		pounce._physics_process(TICK)
+		run._physics_process(TICK)
 		if pounce.score > score_before:
 			score_ticks.append(tick)
 			positions.append(ozzie.position.round())
@@ -117,6 +121,11 @@ func test_cutoff_walkthrough_scores_on_the_gdd_ticks() -> void:
 	check_eq(score_ticks, CUTOFF_SCORE_TICKS, "score ticks")
 	check_eq(brake_ticks, CUTOFF_BRAKE_TICKS, "brake ticks")
 	check_eq(positions, CUTOFF_POSITIONS, "Ozzie's positions")
+	check_eq(snappedf(run.get_seconds_left(), 0.01), CUTOFF_SECONDS_LEFT, "time left")
+
+
+func test_run_length_matches_the_gdd() -> void:
+	check_eq(SHIPPED.run_ticks * TICK, RUN_SECONDS, "run length in seconds")
 
 
 ## Text below each "#### Sweep n" heading, up to the next heading.

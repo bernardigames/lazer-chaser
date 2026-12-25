@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/audio_cues.gd" id="1_cues"]
+[ext_resource type="AudioStream" path="res://assets/audio/claw_taps_loop.wav" id="2_claw_taps_loop"]
+[ext_resource type="AudioStream" path="res://assets/audio/paw_scuff.wav" id="3_paw_scuff"]
+[ext_resource type="AudioStream" path="res://assets/audio/pounce_thump.wav" id="4_pounce_thump"]
+[ext_resource type="AudioStream" path="res://assets/audio/pounce_thump_miss.wav" id="5_pounce_thump_miss"]
+[ext_resource type="AudioStream" path="res://assets/audio/pointer_click.wav" id="6_pointer_click"]
+[ext_resource type="AudioStream" path="res://assets/audio/ozzie_huff.wav" id="7_ozzie_huff"]
+[ext_resource type="AudioStream" path="res://assets/audio/result_win_bark.wav" id="8_result_win_bark"]
+[ext_resource type="AudioStream" path="res://assets/audio/result_timeout_huff.wav" id="9_result_timeout_huff"]
+
+[node name="AudioCues" type="Node"]
+script = ExtResource("1_cues")
+
+[node name="ClawTaps" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("2_claw_taps_loop")
+
+[node name="Scuff" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("3_paw_scuff")
+
+[node name="Thump" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("4_pounce_thump")
+
+[node name="ThumpMiss" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("5_pounce_thump_miss")
+
+[node name="Click" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("6_pointer_click")
+
+[node name="Huff" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("7_ozzie_huff")
+
+[node name="Win" type="AudioStreamPlayer" parent="."]
+process_mode = 3
+stream = ExtResource("8_result_win_bark")
+
+[node name="Timeout" type="AudioStreamPlayer" parent="."]
+process_mode = 3
+stream = ExtResource("9_result_timeout_huff")

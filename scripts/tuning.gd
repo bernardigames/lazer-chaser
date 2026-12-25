@@ -7,6 +7,12 @@ extends Resource
 
 const Sweep: GDScript = preload("res://scripts/sweep.gd")
 
+@export_group("Run")
+## Length of a run, in 1/60 s ticks.
+@export var run_ticks: int
+## How long Retry stays disabled after a result opens, in 1/60 s ticks.
+@export var retry_delay_ticks: int
+
 @export_group("Arena")
 ## Size of the frame that is fitted and centered inside the window.
 @export var logical_size: Vector2
@@ -71,6 +77,10 @@ const Sweep: GDScript = preload("res://scripts/sweep.gd")
 @export var pointer_dead_zone: float
 ## Pointer steering reaches full strength at this distance.
 @export var pointer_full_distance: float
+## Glyphs switch to the gamepad when an active stick changes this much in a tick.
+@export var stick_switch_change: float
+## Glyphs switch to the mouse when a held pointer moves this far in a tick.
+@export var pointer_switch_distance: float
 
 @export_group("Audio")
 ## The claw-tap loop plays while Ozzie moves at least this fast.

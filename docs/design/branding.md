@@ -13,7 +13,7 @@ The portrait and vector were compared at native pixel sizes after scaling the po
 | 48 × 48 | The muzzle and curls start to read, but the pale coat still blends with the tile in places. | The curl silhouette and warm muzzle are clear. |
 | 256 × 256 | Shows the strongest likeness, including the coat texture and muzzle tint. The photo also includes floor and cast shadow. | The folds and curls read clearly, and the face and laser remain distinct across shell backgrounds. |
 
-The source is [icon.svg](../../assets/art/branding/icon.svg). Seven square PNGs cover 16, 32, 48, 64, 128, 256 and 512 px. The Windows ICO contains 32-bit 16, 32, 48, 64, 128 and 256 px frames, with PNG compression on the 256 px frame. At full opacity, the face markings contrast **16.05:1** against the fur and **8.46:1** against the muzzle.
+The source is [icon.svg](../../assets/art/branding/icon.svg). Seven square PNGs cover 16, 32, 48, 64, 128, 256 and 512 px. The multiframe `icon.ico` is unused and kept with the branding assets. At full opacity, the face markings contrast **16.05:1** against the fur and **8.46:1** against the muzzle.
 
 The icon and wordmark use the GDD §6 dot palette. The dark edge `#310B19` contrasts **16.57:1** against the cream rim `#FFF7EB` and **4.37:1** against the terracotta tile `#AC7056`. The rim contrasts **3.37:1** against the red band `#FF344F`, and the hot core `#FFD8DF` contrasts **2.76:1** against the red band. The icon uses a broad red band and a compact hot core so the dot stays red at shell sizes.
 
@@ -42,11 +42,13 @@ Sizes below are in the GDD’s 960 × 540 logical frame. Double them at the targ
 | --- | --- | --- | ---: |
 | Almosts 0/3 | Bold 22 px | `#FFF7EB` | 14.61:1 |
 | Whole-second countdown | Bold 32 px | `#FFF7EB` | 14.61:1 |
-| Pounce! / Almost! | Bold 24 px | `#FFF7EB` | 14.61:1 |
-| Miss! | Bold 24 px | `#E1CBD0` | 10.10:1 |
+| Pounce! | Bold 24 px | `#FFF7EB` | 14.61:1 |
+| Recovering | Bold 24 px | `#E1CBD0` | 10.10:1 |
 | Next sweep / Get close, then pounce | Regular 18 px | `#E1CBD0` | 10.10:1 |
 
-Keep feedback in the same center slot so changes in word length and mixed input cues leave the score and timer stationary. Show “Next sweep” during the diamond preview and “Get close, then pounce” with the active input glyph when the dot is live and there is no readiness or recovery. Use the GDD’s range-ring changes. Place the miss recovery fill along the bottom of the center slot, 3 logical px high in `#D9AF93` on the strip (7.77:1), with space below the label.
+Keep the HUD state in the same center slot so changes in word length and mixed input cues leave the score and timer stationary. Show “Next sweep” during the diamond preview, “Recovering” during the miss cooldown, and “Pounce!” when a pounce can score. Otherwise, when the dot is live, show “Get close, then pounce” with the active input glyph. Use the GDD’s range-ring changes. Show the recovery fill below “Recovering” along the bottom of the center slot, 3 logical px high in `#D9AF93` on the strip (7.77:1).
+
+Use Bold 24 px `#FFF7EB` for the room labels. Show “Almost!” above the dot’s catch position and “Miss!” above Ozzie’s position at the missed press.
 
 | Start, pause and result panels | Weight / logical size | Text on `#28222A` | Contrast |
 | --- | --- | --- | ---: |
@@ -75,22 +77,25 @@ When a panel opens, focus its primary enabled button. Route mouse click, keyboar
 
 ## Development integration
 
-In Project Settings, set Application → Config → Icon to the 512 px PNG and Windows Native Icon to the multiframe ICO. Set GUI → Theme → Custom Font to the Regular TTF. The equivalent entries in `project.godot` are below. [Godot ProjectSettings reference](https://docs.godotengine.org/en/latest/classes/class_projectsettings.html)
+In Project Settings, set Application → Config → Icon to the 512 × 512 `icon_512.png` and Application → Boot Splash → Image to the 1920 × 326 `logo_1920.png`. Set the boot splash BG Color and the web page background to `#28222A` to match the HUD and letterbox. Set GUI → Theme → Custom Font to the Regular TTF. The equivalent project settings are below. [Godot ProjectSettings reference](https://docs.godotengine.org/en/latest/classes/class_projectsettings.html)
 
 ```ini
 [application]
 config/icon="res://assets/art/branding/icon_512.png"
-config/windows_native_icon="res://assets/art/branding/icon.ico"
+boot_splash/image="res://assets/art/branding/logo_1920.png"
+boot_splash/bg_color=Color(0.156863, 0.133333, 0.164706, 1)
 
 [gui]
 theme/custom_font="res://assets/fonts/AtkinsonHyperlegible-Regular.ttf"
 ```
 
-For Windows exports, keep application resource modification enabled and set the export preset’s Application → Icon to the same ICO if the preset needs an explicit override. Keep the Regular default for instructions and apply the Bold font as a theme override for scores, button labels, headings and feedback. For the timer, use a `FontVariation` with Bold as its base font and `opentype_features = {"tnum": 1}`. Use the PNG wordmark as a transparent texture with proportional scaling. [Godot Windows export options](https://docs.godotengine.org/en/latest/classes/class_editorexportplatformwindows.html#class-editorexportplatformwindows-property-application-icon) · [Godot FontVariation reference](https://docs.godotengine.org/en/latest/classes/class_fontvariation.html#class-fontvariation-property-opentype-features)
+Export the WebGL build as `index.html`. With HTML → Export Icon enabled, Godot uses the project icon to generate the favicon (`index.icon.png`) and `index.apple-touch-icon.png`. It exports the boot splash image as `index.png`. [Godot Web export guide](https://docs.godotengine.org/en/latest/tutorials/export/exporting_for_web.html) · [Godot Web exporter](https://github.com/godotengine/godot/blob/master/platform/web/export/export_plugin.cpp)
+
+Keep the Regular default for instructions and apply the Bold font as a theme override for scores, button labels, headings and feedback. For the timer, use a `FontVariation` with Bold as its base font and `opentype_features = {"tnum": 1}`. Use the PNG wordmark as a transparent texture with proportional scaling. [Godot FontVariation reference](https://docs.godotengine.org/en/latest/classes/class_fontvariation.html#class-fontvariation-property-opentype-features)
 
 ## QA acceptance
 
-- At 16 px, identify a light dog silhouette on a dark-edged tile. At 16 and 32 px, the dot should read as bright red. At 32 and 48 px, the eyes, nose and dot should remain distinct. On Windows, inspect the exported executable and running app for the branded icon. Check window and launcher presentation on Linux where supported.
+- At 16 px, identify a light dog silhouette on a dark-edged tile. At 16 and 32 px, the dot should read as bright red. At 32 and 48 px, the eyes, nose and dot should remain distinct. Check the favicon in a browser tab and confirm that `index.apple-touch-icon.png` shows the branded icon. During loading, check that the splash wordmark stays proportional and that the page and splash backgrounds match the letterbox.
 - Read **Lazer Chaser** at the 440 px start-panel placement and at 256 px against both palette backgrounds. Confirm the transparent PNG has clean edges, the trailing dot is clear, and the image stays proportional.
 - Check the 960 × 540 and 1920 × 1080 fitted views and resize with letterboxing. Let the timer cross a digit boundary. Confirm stable alignment, uncropped labels and distinct numbers. Verify the readiness, miss, almost and preview states with audio muted.
 - Use keyboard, mouse and gamepad for start, pause, resume, win, timeout and retry. The primary action should be findable through the visible focus or hover states, clearly acknowledge presses, and remain inactive when disabled. Verify the start panel teaches Brake and that confirmation does not carry into steering or pouncing. Observe whether a fresh player can locate Retry without prompting.

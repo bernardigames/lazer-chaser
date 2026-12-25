@@ -8,6 +8,7 @@ const Sweep: GDScript = preload("res://scripts/sweep.gd")
 const Tuning: GDScript = preload("res://scripts/tuning.gd")
 const Main: GDScript = preload("res://scripts/main.gd")
 const SWEEPS_SCENE: PackedScene = preload("res://scenes/sweeps.tscn")
+const Run: GDScript = preload("res://scripts/run.gd")
 const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
 const SHIPPED: Tuning = preload("res://scripts/chase_tuning.tres")
 const TICK: float = 1.0 / 60.0
@@ -231,6 +232,8 @@ func test_main_scene_runs_all_sweeps_with_the_debug_key() -> void:
 	add_child(main)
 	_runner = main.get_node("Sweeps")
 	_runner.set_physics_process(false)
+	var run: Run = main.get_node("Run")
+	run.start_run()
 	for index: int in _runner.tuning.sweeps.size():
 		check_eq(_runner.sweep_index, index, "sweep index")
 		_step(_runner.tuning.sweeps[index].preview_ticks + 1)

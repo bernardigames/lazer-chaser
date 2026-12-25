@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
+[ext_resource type="Resource" path="res://scripts/chase_tuning.tres" id="2_tuning"]
+[ext_resource type="Script" path="res://scripts/input_glyph.gd" id="3_glyph"]
+
+[node name="Hud" type="Control"]
+process_mode = 3
+offset_left = 40.0
+offset_top = 12.0
+offset_right = 920.0
+offset_bottom = 60.0
+mouse_filter = 2
+script = ExtResource("1_hud")
+tuning = ExtResource("2_tuning")
+
+[node name="Strip" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.15686275, 0.13333333, 0.16470588, 1)
+
+[node name="Score" type="Label" parent="."]
+layout_mode = 0
+offset_left = 16.0
+offset_right = 216.0
+offset_bottom = 48.0
+theme_type_variation = &"HudScore"
+vertical_alignment = 1
+
+[node name="Center" type="HBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 240.0
+offset_right = 640.0
+offset_bottom = 48.0
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="State" type="Label" parent="Center"]
+layout_mode = 2
+size_flags_vertical = 1
+vertical_alignment = 1
+
+[node name="Glyph" type="Control" parent="Center"]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("3_glyph")
+action = &"action_primary"
+is_compact = true
+
+[node name="Recovery" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 360.0
+offset_top = 42.0
+offset_right = 520.0
+offset_bottom = 45.0
+mouse_filter = 2
+color = Color(0.85098039, 0.68627451, 0.57647059, 1)
+
+[node name="Clock" type="Label" parent="."]
+layout_mode = 0
+offset_left = 776.0
+offset_right = 864.0
+offset_bottom = 48.0
+theme_type_variation = &"HudClock"
+horizontal_alignment = 2
+vertical_alignment = 1

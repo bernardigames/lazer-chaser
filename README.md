@@ -1,10 +1,10 @@
 # Lazer Chaser
 
-A game made with Godot 4.8 and statically typed GDScript. The main scene
-currently shows the living room with a controllable placeholder Ozzie, who can
-pounce on the laser dot as it runs its sweeps. The third point wins and freezes
-play. There is no timer, HUD, retry or sound yet. The design is in
-`docs/design/GDD.md`.
+A game made with Godot 4.8 and statically typed GDScript. Ozzie, a small white
+dog, has 45 seconds to pounce on a laser dot three times. The game runs from the
+title through play and pause to a win or timeout, with a HUD, sound cues and
+retry. The design is in `docs/design/GDD.md` and the visual identity in
+`docs/design/branding.md`.
 
 ## Requirements
 
@@ -29,15 +29,22 @@ line (opening the editor does this too):
 godot --headless --path . --import
 ```
 
+The first import of a fresh clone logs errors about the UI theme and fonts,
+because Godot loads them before it has imported them. Any later run is clean.
+
 ## Run the game
 
 ```sh
 godot --path .
 ```
 
-Pounce with Space or gamepad A while the ring around Ozzie is solid. Each hit
-moves on to the next sweep. After a win, restart the game to play again. In
-debug builds, press **N** to skip to the next sweep without scoring.
+Start, resume and retry with Space, gamepad A or a click on the button. Pounce
+with Space or gamepad A while the ring around Ozzie is solid. Each hit moves on
+to the next sweep. In debug builds, press **N** during play to skip to the next
+sweep without scoring.
+
+The release target is the web, which uses the Compatibility renderer. To run
+with it on the desktop, add `--rendering-method gl_compatibility`.
 
 Headless smoke run, which quits after 60 frames:
 
@@ -50,7 +57,7 @@ Godot exits with 0 here even if scripts log errors, so check the output for
 
 ## Tune the game
 
-Speeds, accelerations, radii, input and audio thresholds and room geometry are all in
+The run length, speeds, accelerations, radii, input and audio thresholds and room geometry are all in
 `scripts/chase_tuning.tres`. Edit it in the inspector or as text; no code
 changes are needed. `scripts/tuning.gd` documents each value.
 
@@ -72,9 +79,24 @@ waypoint and segment that comes closer to a wall or furniture than the whole
 dot's radius: `dot_radius` + `dot_rim_width` + `dot_edge_width`, 11 px. The game logs the same messages at startup and does not
 start the dot until they are fixed.
 
+### Run flow
+
+The `Run` node (`scripts/run.gd`) owns the state (`TITLE`, `PLAYING`, `PAUSED`,
+`WON`, `TIMED_OUT`) and the clock, and emits `state_changed(state)`. It comes
+after `Pounce` in the tree, so a point on the last tick beats the timeout. The
+`won` signal comes on the scoring tick, and the `WON` state once Ozzie halts.
+
+Pausing pauses the scene tree. The title and results do not: they halt Ozzie and
+stop the sweeps, so the last label and ripple can finish. Every node with run
+state has a `reset()` or `restart()` that `Run.start_run()` calls. New run state
+needs the same.
+
+`scenes/hud.tscn` and `scenes/panels.tscn` only read this state. Fonts, colors and
+button styles are in `scenes/ui_theme.tres`.
+
 ### Pounce signals
 
-The HUD and audio can connect to the `Pounce` node in `scenes/main.tscn`
+Other nodes can connect to the `Pounce` node in `scenes/main.tscn`
 (`scripts/pounce.gd`):
 
 | Signal | Emitted |
@@ -144,12 +166,16 @@ assets. Put exported builds in `build/`, which Git ignores.
 | `move_left`, `move_right`, `move_up`, `move_down` | WASD, arrow keys | Left stick, D-pad |
 | `pointer_steer` | Hold left mouse button on the floor | – |
 | `action_primary` | Space | A |
+| `ui_accept` (panel buttons) | Space, Enter | A |
 | `action_secondary` (Brake) | Shift | X |
 | `pause` | Esc | Start |
 
 Steering priority is keyboard or D-pad, then stick, then pointer.
-`action_primary` pounces. It needs a fresh press each time: holding it does not
-repeat, and presses during recovery or a preview are dropped. `pause` is bound
-but does nothing yet.
+The panel buttons act when the press is released. `action_primary` pounces. It needs a fresh press each time: holding it does not
+repeat, and presses during recovery or a preview are dropped. `pause` also resumes.
+
+Input hints show the device used last. `scripts/active_input.gd` tracks it, and
+`scripts/input_glyph.gd` holds the bindings that are drawn. Update that table
+when you change the input map.
 
 Keys are bound by physical position, so WASD works on any keyboard layout.

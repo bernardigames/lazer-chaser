@@ -68,6 +68,19 @@ func _physics_process(_delta: float) -> void:
 	_update_visuals()
 
 
+## Returns to the start of a run, without signals. Call after Ozzie's reset.
+func reset() -> void:
+	score = 0
+	stop()
+
+
+## Drops recovery and any unread press, without signals. Keeps the score.
+func stop() -> void:
+	recovery_ticks_left = 0
+	_is_pressed = false
+	_update_visuals()
+
+
 func has_won() -> bool:
 	return score >= tuning.points_to_win
 
@@ -138,4 +151,6 @@ func _update_visuals() -> void:
 		pose = OzzieVisual.Pose.STRETCH
 	elif recovery_ticks_left > 0:
 		pose = OzzieVisual.Pose.SPLAY
+	elif has_won():
+		pose = OzzieVisual.Pose.WIN
 	ozzie.set_pose(pose)

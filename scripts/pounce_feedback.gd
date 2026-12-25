@@ -37,6 +37,14 @@ func _physics_process(_delta: float) -> void:
 		queue_redraw()
 
 
+## Clears the label and the ripple.
+func reset() -> void:
+	_label_ticks_left = 0
+	_ripple_ticks_left = 0
+	_label.hide()
+	queue_redraw()
+
+
 func _draw() -> void:
 	if _ripple_ticks_left == 0:
 		return

@@ -26,6 +26,8 @@ preview_ticks = 39
 
 [resource]
 script = ExtResource("1_tuning")
+run_ticks = 2700
+retry_delay_ticks = 30
 logical_size = Vector2(960, 540)
 floor_rect = Rect2(40, 76, 880, 436)
 wall_thickness = 12.0
@@ -58,5 +60,7 @@ sweeps = Array[ExtResource("2_sweep")]([SubResource("sweep_1"), SubResource("swe
 stick_dead_zone = 0.2
 pointer_dead_zone = 6.0
 pointer_full_distance = 48.0
+stick_switch_change = 0.1
+pointer_switch_distance = 3.0
 claw_loop_min_speed = 182.0
 brake_scuff_min_speed = 198.0
