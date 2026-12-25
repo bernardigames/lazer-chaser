@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/hud.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/audio_director.gd" id="8"]
 [ext_resource type="PackedScene" path="res://scenes/sunlight.tscn" id="9"]
+[ext_resource type="Script" path="res://scripts/fullscreen_toggle.gd" id="10"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1")
@@ -47,3 +48,7 @@ script = ExtResource("8")
 [node name="Hud" type="CanvasLayer" parent="."]
 unique_name_in_owner = true
 script = ExtResource("7")
+
+[node name="FullscreenToggle" type="Node" parent="."]
+process_mode = 3
+script = ExtResource("10")

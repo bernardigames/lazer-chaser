@@ -623,6 +623,9 @@ func _build_pause() -> void:
 	quit.pressed.connect(quit_pressed.emit)
 	quit.visible = not OS.has_feature("web")
 	column.add_child(quit)
+	var hint: Label = HudArt.label("F for fullscreen", 26, HudArt.WALNUT)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(hint)
 
 
 func _label_motion_toggle(on: bool) -> void:

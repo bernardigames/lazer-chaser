@@ -142,7 +142,9 @@ func test_export_preset_suits_static_hosts() -> void:
 		presets.get_value("preset.0.options", "variant/thread_support"), false, "single-threaded"
 	)
 	var shell: String = presets.get_value("preset.0.options", "html/custom_html_shell")
-	check(FileAccess.get_file_as_string(shell).contains("DecompressionStream"), "shell unpacks")
+	var page: String = FileAccess.get_file_as_string(shell)
+	check(page.contains("DecompressionStream"), "shell unpacks")
+	check(page.contains("requestFullscreen") and page.contains("'KeyF'"), "shell has the F key")
 	check(
 		"res://addons/web_build/plugin.cfg"
 		in ProjectSettings.get_setting("editor_plugins/enabled", PackedStringArray()),

@@ -67,6 +67,8 @@ try {
 			window.meter?.getFloatTimeDomainData(samples);
 			return Math.max(...samples.map(Math.abs));
 		};
+		window.fullscreenChanges = 0;
+		document.addEventListener('fullscreenchange', () => { window.fullscreenChanges++; });
 		window.frames = [];
 		let last = 0;
 		const tick = (now) => { if (last) window.frames.push(now - last); last = now; requestAnimationFrame(tick); };
@@ -74,6 +76,24 @@ try {
 	});
 	const shoot = (name) => page.screenshot({ path: join(out, `${name}.png`) });
 	const audio = () => page.evaluate(() => window.audioContexts.map((c) => c.state).join());
+	// Every change is counted, so a key press that switches twice fails as well.
+	const fullscreen = () => page.evaluate(() => {
+		const changes = window.fullscreenChanges;
+		window.fullscreenChanges = 0;
+		return `${document.fullscreenElement?.id ?? 'window'}, ${changes} changes`;
+	});
+	const checkFullscreen = async (screen) => {
+		await fullscreen();
+		const states = [];
+		for (let i = 0; i < 2; i++) {
+			await page.keyboard.press('KeyF', { delay: 60 });
+			await sleep(500);
+			states.push(await fullscreen());
+			if (i === 0) { await shoot(`fullscreen_${screen}`); }
+		}
+		const focused = await page.evaluate(() => document.hasFocus() && document.activeElement?.id === 'canvas');
+		check(`F enters and leaves fullscreen: ${screen}`, states.join(' > ') === 'canvas, 1 changes > window, 1 changes' && focused, states.join(' > '));
+	};
 	const frames = async (name) => {
 		const all = await page.evaluate(() => window.frames.splice(0));
 		const sorted = [...all].sort((a, b) => a - b);
@@ -98,6 +118,24 @@ try {
 	check('canvas has focus', await page.evaluate(() => document.activeElement?.id === 'canvas'));
 	console.log(`      audio before input: ${await audio()}`);
 	const boot_frames = await frames('boot and title');
+	await checkFullscreen('title');
+	for (const modifier of ['Control', 'Alt', 'Meta']) {
+		await page.keyboard.down(modifier);
+		await page.keyboard.press('KeyF');
+		await page.keyboard.up(modifier);
+	}
+	await sleep(300);
+	let state = await fullscreen();
+	check('F with Ctrl, Alt or Meta is ignored', state === 'window, 0 changes', state);
+	for (let i = 0; i < 6; i++) {
+		await page.keyboard.down('KeyF');
+		await sleep(100);
+	}
+	await page.keyboard.up('KeyF');
+	state = await fullscreen();
+	check('holding F switches once', state === 'canvas, 1 changes', state);
+	await page.keyboard.press('KeyF');
+	await sleep(300);
 
 	await page.keyboard.press('Space', { delay: 60 });
 	await sleep(400);
@@ -117,9 +155,15 @@ try {
 	const loud = await page.evaluate(() => window.loudness());
 	check('sound reaches the speakers', loud > 0.01 && loud <= 1, `peak ${loud.toFixed(3)}`);
 	const run_frames = await frames('first seconds of play');
+	await checkFullscreen('playing');
+	const chasing = await page.evaluate(() => window.loudness());
+	check('F does not pause', chasing > 0.01, `peak ${chasing.toFixed(3)}`);
 	await page.keyboard.press('Escape', { delay: 60 });
 	await sleep(500);
 	await shoot('04_pause');
+	await checkFullscreen('paused');
+	const resting = await page.evaluate(() => window.loudness());
+	check('F does not resume', resting < 0.01, `peak ${resting.toFixed(3)}`);
 	await page.setViewport(viewport(1000, 1000));
 	await sleep(500);
 	const size = await page.evaluate(() => { const c = document.getElementById('canvas'); return `${c.width}x${c.height}`; });
@@ -161,6 +205,7 @@ try {
 		chase_frames = await frames('chase');
 		await sleep(5500);
 		await shoot('07_recap');
+		await checkFullscreen('recap');
 		await page.keyboard.press('Space', { delay: 60 });
 		await sleep(1500);
 		await shoot('08_retry');

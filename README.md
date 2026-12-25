@@ -69,6 +69,8 @@ single-threaded, so the host needs no special headers. Good to know:
 - The export prints the large file sizes and logs an error for any file over 25 MiB.
 - Sound starts with the first key press or click, as browsers require. Chrome
   notes that in its console as "The AudioContext was not allowed to start".
+- `F` switches fullscreen. Browsers keep Esc for leaving fullscreen, so there it does
+  that before it pauses. An `<iframe>` around the game needs `allow="fullscreen"`.
 - Leaving the tab pauses and mutes the game. The best score stays in the browser.
 
 `tools/verify_web.mjs` plays the build in headless Chrome, saves screenshots to
@@ -101,6 +103,7 @@ Steering is all you need. Ozzie goes over and under things by himself.
 | Start, retry | Space (or click, to start in a browser) | A |
 | Pounce (bonus points) | E, left click | X |
 | Pause, resume | Esc | Start |
+| Fullscreen on or off | F | |
 | Jump early (optional) | Space | A |
 | Duck early, stay low (optional) | Shift, Ctrl | B |
 
@@ -172,6 +175,7 @@ godot --path . -s tests/visual_capture.gd -- /tmp/captures 1,5,12,30 finish
 | `trick_tracker.gd`, `chase_flow.gd` | Detects tricks from real movement. Score, combo and ZOOMIES rules |
 | `laser.gd`, `follow_camera.gd`, `hud.gd`, `hud_art.gd` | Beam and dot, camera, HUD and cards |
 | `audio_director.gd` | Music layers and sound cues |
+| `fullscreen_toggle.gd` | F for fullscreen on desktop. In a browser `shell.html` does it |
 | `asset_library.gd`, `fallback_art.gd` | Loads models and sounds by file name, with stand-ins for missing ones |
 
 To move furniture, edit `room_layout.gd` and check the routes in

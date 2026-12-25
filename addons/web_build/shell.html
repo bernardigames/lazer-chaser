@@ -134,6 +134,19 @@ $GODOT_HEAD_INCLUDE
 		status.hidden = false;
 	}
 
+	// Browsers allow this only as a direct answer to a key press, so F is handled
+	// here and fullscreen_toggle.gd stays off in a browser.
+	function toggleFullscreen(event) {
+		if (event.code !== 'KeyF' || event.repeat || event.ctrlKey || event.altKey || event.metaKey) {
+			return;
+		}
+		const change = document.fullscreenElement
+			? document.exitFullscreen()
+			: document.getElementById('canvas').requestFullscreen?.();
+		// A page may forbid fullscreen, for example inside an iframe. Just play on.
+		change?.catch(() => {});
+	}
+
 	const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
 	if (typeof DecompressionStream === 'undefined') {
 		missing.push('DecompressionStream');
@@ -153,6 +166,7 @@ $GODOT_HEAD_INCLUDE
 		},
 	}).then(() => {
 		status.hidden = true;
+		window.addEventListener('keydown', toggleFullscreen);
 	}, fail);
 }());
 	</script>
