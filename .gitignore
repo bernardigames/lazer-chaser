@@ -22,3 +22,8 @@ Thumbs.db
 .vscode/
 .idea/
 /archive/
+# Local env / build tooling
+.env
+.wrangler/
+node_modules/
+__pycache__/
