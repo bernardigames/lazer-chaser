@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="icon-title">
+  <title id="icon-title">Ozzie chasing the red dot</title>
+
+  <!-- Rounded terracotta tile. -->
+  <rect x="13" y="13" width="486" height="486" rx="116" fill="#AC7056" stroke="#33251F" stroke-width="18"/>
+  <path d="M37 373H475" stroke="#935B46" stroke-width="9" opacity=".65"/>
+
+  <!-- Silhouette, with folded ears integrated into the curls. -->
+  <path d="M89 261
+           C70 239 81 208 104 196
+           C96 169 121 145 148 148
+           C157 117 191 105 217 124
+           C235 98 276 101 295 127
+           C323 112 356 128 361 156
+           C392 157 412 185 403 210
+           C430 220 435 253 419 274
+           C440 296 431 329 404 341
+           C406 371 378 394 351 388
+           C343 416 314 431 287 420
+           C268 446 231 447 210 423
+           C181 435 152 419 145 393
+           C116 396 93 373 96 347
+           C68 334 61 299 81 279Z"
+        fill="#FFF8EF" stroke="#33251F" stroke-width="15" stroke-linejoin="round"/>
+
+  <g fill="none" stroke="#D9AF93" stroke-width="10" stroke-linecap="round">
+    <path d="M111 205Q135 210 143 236"/>
+    <path d="M391 217Q370 225 365 249"/>
+    <path d="M177 165Q191 147 213 160"/>
+    <path d="M253 151Q275 135 291 156"/>
+    <path d="M309 183Q327 166 345 179"/>
+  </g>
+
+  <!-- Warm muzzle, with facial marks sized for shell and taskbar use. -->
+  <path d="M200 321C218 298 243 306 259 311C281 298 309 303 324 323
+           C348 354 321 381 297 380C278 395 245 392 230 381
+           C201 382 180 348 200 321Z" fill="#D9AF93"/>
+  <circle cx="192" cy="263" r="22" fill="#251A1A"/>
+  <circle cx="320" cy="259" r="22" fill="#251A1A"/>
+  <path d="M227 327C228 307 286 302 291 323C296 338 275 354 261 355
+           C246 355 225 342 227 327Z" fill="#251A1A"/>
+  <path d="M260 350V358Q260 367 247 373M260 358Q265 367 277 369"
+        fill="none" stroke="#251A1A" stroke-width="6" stroke-linecap="round"/>
+  <g fill="#FFF7EB">
+    <circle cx="200" cy="256" r="6"/>
+    <circle cx="328" cy="252" r="6"/>
+  </g>
+
+  <!-- Center the laser on a 16 px export pixel and keep the red band broad. -->
+  <circle cx="400" cy="112" r="44" fill="#310B19"/>
+  <circle cx="400" cy="112" r="35" fill="#FFF7EB"/>
+  <circle cx="400" cy="112" r="29" fill="#FF344F"/>
+  <circle cx="400" cy="112" r="9" fill="#FFD8DF"/>
+</svg>
